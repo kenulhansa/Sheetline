@@ -1,0 +1,743 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiKeyModal } from './components/ApiKeyModal';
+import { CameraCaptureModal } from './components/CameraCaptureModal';
+import { CropModal } from './components/CropModal';
+import { DigitalSheetPane } from './components/DigitalSheetPane';
+import { SourcePane } from './components/SourcePane';
+import { TopBar } from './components/TopBar';
+import {
+  autoCropDiagramsFromFile,
+  clearApiKey,
+  clearModel,
+  DEFAULT_GEMINI_MODEL,
+  getEnvApiKey,
+  getEnvModel,
+  getStoredApiKey,
+  getStoredModel,
+  reconstructPaperWithGemini,
+  saveApiKey,
+  saveModel,
+} from './services/gemini';
+import type { AppStatus, PaperDocument, SheetBlock } from './types/sheet';
+import { formatSheetText } from './utils/formatSheetText';
+
+const MAX_UNDO_HISTORY = 25;
+
+interface DocHistoryState {
+  doc: PaperDocument | null;
+  past: PaperDocument[];
+  future: PaperDocument[];
+}
+
+export function App() {
+  const [storedApiKey, setStoredApiKey] = useState<string>(() => getStoredApiKey());
+  const envApiKey = getEnvApiKey();
+  const effectiveApiKey = storedApiKey || envApiKey;
+
+  const [storedModel, setStoredModel] = useState<string>(() => getStoredModel());
+  const envModel = getEnvModel();
+  const effectiveModel = storedModel || envModel || DEFAULT_GEMINI_MODEL;
+
+  const [isApiModalOpen, setIsApiModalOpen] = useState(false);
+  const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
+  const [croppingBlockId, setCroppingBlockId] = useState<string | null>(null);
+  const [activeMobilePane, setActiveMobilePane] = useState<'source' | 'sheet'>('source');
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [docState, setDocState] = useState<DocHistoryState>({
+    doc: null,
+    past: [],
+    future: [],
+  });
+  const paperDoc = docState.doc;
+  const [isReconstructing, setIsReconstructing] = useState(false);
+  const [retryNotice, setRetryNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const reviewCycleRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (imageUrl) {
+        URL.revokeObjectURL(imageUrl);
+      }
+    };
+  }, [imageUrl]);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const runReconstruction = useCallback(
+    async (
+      file: File,
+      apiKey: string,
+      model: string,
+      options?: { preserveHistory?: boolean }
+    ) => {
+      const preserveHistory = options?.preserveHistory ?? false;
+      abortRef.current?.abort();
+
+      if (!apiKey.trim()) {
+        setError('Gemini API key is missing. Add your key in Settings to reconstruct this paper.');
+        setIsApiModalOpen(true);
+        return;
+      }
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      if (preserveHistory) {
+        setDocState((state) => {
+          if (!state.doc) return state;
+          return {
+            doc: state.doc,
+            past: [...state.past, state.doc].slice(-MAX_UNDO_HISTORY),
+            future: [],
+          };
+        });
+      }
+
+      setIsReconstructing(true);
+      setRetryNotice(null);
+      setError(null);
+      reviewCycleRef.current = 0;
+
+      try {
+        const result = await reconstructPaperWithGemini(
+          file,
+          apiKey,
+          controller.signal,
+          model,
+          ({ attempt, maxRetries }) => {
+            if (!controller.signal.aborted) {
+              setRetryNotice(
+                `High demand — retrying automatically (${attempt}/${maxRetries})…`
+              );
+            }
+          }
+        );
+        if (!controller.signal.aborted) {
+          setRetryNotice(null);
+        }
+        const croppedDoc = controller.signal.aborted
+          ? result
+          : await autoCropDiagramsFromFile(file, result);
+        if (!controller.signal.aborted) {
+          setDocState((state) => ({
+            doc: croppedDoc,
+            past: preserveHistory ? state.past : [],
+            future: [],
+          }));
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (preserveHistory) {
+          // Roll back the pre-pass snapshot if no new doc was produced, keeping existing doc intact.
+          setDocState((state) => {
+            if (state.past.length === 0) return state;
+            if (state.past[state.past.length - 1] !== state.doc) return state;
+            return {
+              doc: state.doc,
+              past: state.past.slice(0, -1),
+              future: state.future,
+            };
+          });
+        }
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Unexpected error while reconstructing the paper.';
+        setError(message);
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsReconstructing(false);
+          setRetryNotice(null);
+        }
+      }
+    },
+    []
+  );
+
+  const handleSelectFile = useCallback(
+    (file: File) => {
+      if (!file.type.startsWith('image/')) {
+        setError('Please select a valid image file (JPG, PNG, or WEBP).');
+        return;
+      }
+
+      setImageUrl(URL.createObjectURL(file));
+      setSourceFile(file);
+      setDocState({ doc: null, past: [], future: [] });
+      setCroppingBlockId(null);
+      setActiveMobilePane('sheet');
+
+      void runReconstruction(file, effectiveApiKey, effectiveModel);
+    },
+    [effectiveApiKey, effectiveModel, runReconstruction]
+  );
+
+  const handleSaveSettings = (nextKey: string, nextModel: string) => {
+    saveApiKey(nextKey);
+    saveModel(nextModel);
+
+    const updatedStoredKey = getStoredApiKey();
+    const updatedStoredModel = getStoredModel();
+    setStoredApiKey(updatedStoredKey);
+    setStoredModel(updatedStoredModel);
+
+    const nextEffectiveKey = updatedStoredKey || envApiKey;
+    const nextEffectiveModel = updatedStoredModel || envModel || DEFAULT_GEMINI_MODEL;
+
+    // Auto-run reconstruction if a paper was waiting for an API key or recovering from an error with a new key.
+    const keyChanged = nextEffectiveKey !== effectiveApiKey;
+    if (
+      nextEffectiveKey &&
+      sourceFile &&
+      !isReconstructing &&
+      (!paperDoc || (error && keyChanged))
+    ) {
+      void runReconstruction(sourceFile, nextEffectiveKey, nextEffectiveModel, {
+        preserveHistory: Boolean(paperDoc),
+      });
+    }
+  };
+
+  const handleClearSettings = () => {
+    clearApiKey();
+    clearModel();
+    setStoredApiKey('');
+    setStoredModel('');
+  };
+
+  const handleRetry = () => {
+    if (!sourceFile || isReconstructing) return;
+    void runReconstruction(sourceFile, effectiveApiKey, effectiveModel, {
+      preserveHistory: Boolean(paperDoc),
+    });
+  };
+
+  const handleRegenerate = useCallback(() => {
+    if (!sourceFile || !paperDoc || isReconstructing) return;
+    void runReconstruction(sourceFile, effectiveApiKey, effectiveModel, {
+      preserveHistory: true,
+    });
+  }, [
+    sourceFile,
+    paperDoc,
+    isReconstructing,
+    effectiveApiKey,
+    effectiveModel,
+    runReconstruction,
+  ]);
+
+  const handleCopyText = async (): Promise<boolean> => {
+    if (!paperDoc) return false;
+    const text = formatSheetText(paperDoc);
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleExportPdf = () => {
+    if (!paperDoc) return;
+    window.print();
+  };
+
+  const handleJumpToNextReview = () => {
+    const scrollToTarget = () => {
+      const marks = document.querySelectorAll<HTMLElement>('[data-lc-id]');
+      if (marks.length === 0) return;
+      const target = marks[reviewCycleRef.current % marks.length];
+      reviewCycleRef.current = (reviewCycleRef.current + 1) % marks.length;
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    if (activeMobilePane !== 'sheet') {
+      setActiveMobilePane('sheet');
+      window.requestAnimationFrame(scrollToTarget);
+      return;
+    }
+    scrollToTarget();
+  };
+
+  const applyDocEdit = useCallback(
+    (updater: (prev: PaperDocument) => PaperDocument) => {
+      setDocState((state) => {
+        if (!state.doc) return state;
+        const next = updater(state.doc);
+        if (next === state.doc) return state;
+        return {
+          doc: next,
+          past: [...state.past, state.doc].slice(-MAX_UNDO_HISTORY),
+          future: [],
+        };
+      });
+    },
+    []
+  );
+
+  const handleUndo = useCallback(() => {
+    setError(null);
+    setDocState((state) => {
+      if (!state.doc || state.past.length === 0) return state;
+      const previous = state.past[state.past.length - 1];
+      return {
+        doc: previous,
+        past: state.past.slice(0, -1),
+        future: [...state.future, state.doc].slice(-MAX_UNDO_HISTORY),
+      };
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    setError(null);
+    setDocState((state) => {
+      if (!state.doc || state.future.length === 0) return state;
+      const next = state.future[state.future.length - 1];
+      return {
+        doc: next,
+        past: [...state.past, state.doc].slice(-MAX_UNDO_HISTORY),
+        future: state.future.slice(0, -1),
+      };
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      const isRedoShortcut =
+        (key === 'z' && event.shiftKey) ||
+        (key === 'y' && event.ctrlKey && !event.metaKey && !event.shiftKey);
+
+      if (isRedoShortcut) {
+        if (docState.doc && !isReconstructing && docState.future.length > 0) {
+          event.preventDefault();
+          handleRedo();
+        }
+        return;
+      }
+
+      if (key === 'z' && !event.shiftKey) {
+        if (docState.doc && !isReconstructing && docState.past.length > 0) {
+          event.preventDefault();
+          handleUndo();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    docState.doc,
+    docState.past.length,
+    docState.future.length,
+    isReconstructing,
+    handleUndo,
+    handleRedo,
+  ]);
+
+  const handleUpdateTitle = (nextTitle: string) => {
+    const trimmed = nextTitle.trim();
+    if (!trimmed) {
+      handleDeleteTitle();
+      return;
+    }
+    applyDocEdit((prev) => ({
+      ...prev,
+      paper_title: nextTitle,
+    }));
+  };
+
+  const handleUpdateTitleLayout = (patch: {
+    align?: SheetBlock['align'];
+    spaceBefore?: number;
+  }) => {
+    applyDocEdit((prev) => ({
+      ...prev,
+      ...(patch.align !== undefined ? { titleAlign: patch.align } : {}),
+      ...('spaceBefore' in patch ? { titleSpaceBefore: patch.spaceBefore } : {}),
+    }));
+  };
+
+  const handleDeleteTitle = () => {
+    applyDocEdit((prev) => {
+      const nextBlocks =
+        prev.instructions.length === 0 && prev.blocks[0]?.spaceBefore
+          ? prev.blocks.map((b, i) => {
+              if (i !== 0) return b;
+              const { spaceBefore: _removed, ...rest } = b;
+              return rest;
+            })
+          : prev.blocks;
+
+      return {
+        ...prev,
+        paper_title: null,
+        titleAlign: undefined,
+        titleSpaceBefore: undefined,
+        blocks: nextBlocks,
+        low_confidence_items: prev.low_confidence_items.filter(
+          (item) => item.block_id !== 'paper_title'
+        ),
+      };
+    });
+  };
+
+  const handleAddTitle = () => {
+    applyDocEdit((prev) => ({
+      ...prev,
+      paper_title: prev.paper_title?.trim() ? prev.paper_title : 'Untitled Worksheet',
+    }));
+  };
+
+  const handleUpdateInstruction = (index: number, nextValue: string) => {
+    if (!nextValue.trim()) {
+      handleDeleteInstruction(index);
+      return;
+    }
+    applyDocEdit((prev) => ({
+      ...prev,
+      instructions: prev.instructions.map((item, idx) =>
+        idx === index ? nextValue : item
+      ),
+    }));
+  };
+
+  const handleUpdateInstructionLayout = (
+    index: number,
+    patch: { align?: SheetBlock['align']; spaceBefore?: number }
+  ) => {
+    applyDocEdit((prev) => {
+      const styles = prev.instructions.map((_, idx) => prev.instructionStyles?.[idx] ?? {});
+      styles[index] = {
+        ...styles[index],
+        ...(patch.align !== undefined ? { align: patch.align } : {}),
+        ...('spaceBefore' in patch ? { spaceBefore: patch.spaceBefore } : {}),
+      };
+      return { ...prev, instructionStyles: styles };
+    });
+  };
+
+  const handleDeleteInstruction = (index: number) => {
+    applyDocEdit((prev) => {
+      const nextInstructions = prev.instructions.filter((_, idx) => idx !== index);
+      const nextStyles = (prev.instructionStyles ?? [])
+        .filter((_, idx) => idx !== index)
+        .map((style, idx) =>
+          idx === index && style?.spaceBefore
+            ? { ...style, spaceBefore: undefined }
+            : style
+        );
+
+      const nextBlocks =
+        nextInstructions.length === 0 && prev.blocks[0]?.spaceBefore
+          ? prev.blocks.map((b, i) => {
+              if (i !== 0) return b;
+              const { spaceBefore: _removed, ...rest } = b;
+              return rest;
+            })
+          : prev.blocks;
+
+      return {
+        ...prev,
+        instructions: nextInstructions,
+        instructionStyles: nextStyles,
+        blocks: nextBlocks,
+        low_confidence_items:
+          nextInstructions.length === 0
+            ? prev.low_confidence_items.filter((item) => item.block_id !== 'instructions')
+            : prev.low_confidence_items,
+      };
+    });
+  };
+
+  const handleUpdateBlock = (
+    blockId: string,
+    updater: (block: SheetBlock) => SheetBlock
+  ) => {
+    applyDocEdit((prev) => ({
+      ...prev,
+      blocks: prev.blocks.map((block) =>
+        block.id === blockId ? updater(block) : block
+      ),
+    }));
+  };
+
+  const handleMoveBlock = (blockId: string, direction: 'up' | 'down') => {
+    applyDocEdit((prev) => {
+      const idx = prev.blocks.findIndex((b) => b.id === blockId);
+      if (idx === -1) return prev;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= prev.blocks.length) return prev;
+      const nextBlocks = [...prev.blocks];
+      [nextBlocks[idx], nextBlocks[targetIdx]] = [nextBlocks[targetIdx], nextBlocks[idx]];
+      return { ...prev, blocks: nextBlocks };
+    });
+  };
+
+  const handleReorderBlock = (
+    draggedId: string,
+    targetId: string,
+    position: 'before' | 'after'
+  ) => {
+    applyDocEdit((prev) => {
+      if (draggedId === targetId) return prev;
+      const fromIdx = prev.blocks.findIndex((b) => b.id === draggedId);
+      if (fromIdx === -1) return prev;
+      const nextBlocks = [...prev.blocks];
+      const [moved] = nextBlocks.splice(fromIdx, 1);
+      const targetIdx = nextBlocks.findIndex((b) => b.id === targetId);
+      if (targetIdx === -1) return prev;
+      const insertIdx = position === 'after' ? targetIdx + 1 : targetIdx;
+      nextBlocks.splice(insertIdx, 0, moved);
+      return { ...prev, blocks: nextBlocks };
+    });
+  };
+
+  const handleAddBlock = (afterBlockId?: string) => {
+    applyDocEdit((prev) => {
+      const newBlock: SheetBlock = {
+        id: `b_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        type: 'instruction',
+        question_number: '',
+        text: '',
+        sub_questions: [],
+        options: [],
+        diagram_note: '',
+      };
+      const nextBlocks = [...prev.blocks];
+      if (afterBlockId) {
+        const idx = nextBlocks.findIndex((b) => b.id === afterBlockId);
+        if (idx !== -1) {
+          nextBlocks.splice(idx + 1, 0, newBlock);
+          return { ...prev, blocks: nextBlocks };
+        }
+      }
+      nextBlocks.push(newBlock);
+      return { ...prev, blocks: nextBlocks };
+    });
+  };
+
+  const handleDeleteBlock = (blockId: string) => {
+    applyDocEdit((prev) => {
+      const deletedIdx = prev.blocks.findIndex((b) => b.id === blockId);
+      if (deletedIdx === -1) return prev;
+
+      const nextBlocks = prev.blocks
+        .filter((b) => b.id !== blockId)
+        .map((block, idx) => {
+          // Clear orphaned or excessive spacing on the block that shifts into the deleted slot.
+          if (idx === deletedIdx && block.spaceBefore) {
+            const { spaceBefore: _removed, ...rest } = block;
+            return rest;
+          }
+          return block;
+        });
+
+      return {
+        ...prev,
+        blocks: nextBlocks,
+        low_confidence_items: prev.low_confidence_items.filter(
+          (item) => item.block_id !== blockId
+        ),
+      };
+    });
+  };
+
+  const handleVerifyLowConfidence = (itemIds: string[]) => {
+    if (itemIds.length === 0) return;
+    const idSet = new Set(itemIds);
+    applyDocEdit((prev) => ({
+      ...prev,
+      low_confidence_items: prev.low_confidence_items.filter(
+        (item) => !idSet.has(item.id)
+      ),
+    }));
+  };
+
+  const lowConfidenceCount = paperDoc?.low_confidence_items.length ?? 0;
+  const croppingBlock =
+    croppingBlockId && paperDoc
+      ? paperDoc.blocks.find((b) => b.id === croppingBlockId) ?? null
+      : null;
+
+  const status: AppStatus = isReconstructing
+    ? 'reconstructing'
+    : error
+      ? 'error'
+      : lowConfidenceCount > 0
+        ? 'review_needed'
+        : 'ready';
+
+  return (
+    <div className="h-[100dvh] md:h-auto md:min-h-screen lg:h-screen flex flex-col bg-[#F8F9FA] text-[#111827] overflow-hidden md:overflow-visible lg:overflow-hidden">
+      <TopBar
+        status={status}
+        lowConfidenceCount={lowConfidenceCount}
+        hasDocument={Boolean(paperDoc) && !isReconstructing}
+        canRegenerate={Boolean(sourceFile) && Boolean(paperDoc)}
+        isGenerating={isReconstructing}
+        hasApiKey={Boolean(effectiveApiKey)}
+        apiKeySource={storedApiKey ? 'byok' : envApiKey ? 'default' : 'none'}
+        undoCount={docState.past.length}
+        redoCount={docState.future.length}
+        onSelectFile={handleSelectFile}
+        onOpenCameraModal={() => setIsCameraModalOpen(true)}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        onRegenerate={handleRegenerate}
+        onCopyText={handleCopyText}
+        onExportPdf={handleExportPdf}
+        onOpenApiKeyModal={() => setIsApiModalOpen(true)}
+        onJumpToNextReview={handleJumpToNextReview}
+      />
+
+      {/* Mobile (< 768px) Segmented Pane Toggle */}
+      <div className="no-print md:hidden shrink-0 border-b border-[#E5E7EB] bg-white px-3 py-1.5">
+        <div
+          role="tablist"
+          aria-label="Workspace view"
+          className="grid grid-cols-2 rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] p-0.5"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMobilePane === 'source'}
+            onClick={() => setActiveMobilePane('source')}
+            className={`flex items-center justify-center gap-1.5 h-8 rounded-md text-[12.5px] font-medium transition-colors ${
+              activeMobilePane === 'source'
+                ? 'bg-white text-[#111827] shadow-sm ring-1 ring-black/[0.04]'
+                : 'text-[#6B7280] hover:text-[#111827]'
+            }`}
+          >
+            <span>Source Paper</span>
+            {sourceFile && (
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-emerald-600 shrink-0"
+                aria-hidden="true"
+              />
+            )}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMobilePane === 'sheet'}
+            onClick={() => setActiveMobilePane('sheet')}
+            className={`flex items-center justify-center gap-1.5 h-8 rounded-md text-[12.5px] font-medium transition-colors ${
+              activeMobilePane === 'sheet'
+                ? 'bg-white text-[#111827] shadow-sm ring-1 ring-black/[0.04]'
+                : 'text-[#6B7280] hover:text-[#111827]'
+            }`}
+          >
+            <span>Digital Sheet</span>
+            {isReconstructing ? (
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-[#111827] animate-pulse shrink-0"
+                aria-hidden="true"
+              />
+            ) : lowConfidenceCount > 0 ? (
+              <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold tabular-nums">
+                {lowConfidenceCount}
+              </span>
+            ) : paperDoc ? (
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-emerald-600 shrink-0"
+                aria-hidden="true"
+              />
+            ) : null}
+          </button>
+        </div>
+      </div>
+
+      <main className="print-workspace flex-1 flex flex-col md:grid md:grid-cols-1 lg:grid-cols-2 min-h-0">
+        <SourcePane
+          imageUrl={imageUrl}
+          fileName={sourceFile?.name ?? null}
+          isReconstructing={isReconstructing}
+          mobileHidden={activeMobilePane !== 'source'}
+          onSelectFile={handleSelectFile}
+          onOpenCameraModal={() => setIsCameraModalOpen(true)}
+        />
+
+        <DigitalSheetPane
+          document={paperDoc}
+          isReconstructing={isReconstructing}
+          retryNotice={retryNotice}
+          error={error}
+          hasImage={Boolean(sourceFile)}
+          hasApiKey={Boolean(effectiveApiKey)}
+          mobileHidden={activeMobilePane !== 'sheet'}
+          onRetry={handleRetry}
+          onDismissError={() => setError(null)}
+          onOpenApiKeyModal={() => setIsApiModalOpen(true)}
+          onRequestCropDiagram={(blockId) => setCroppingBlockId(blockId)}
+          onUpdateTitle={handleUpdateTitle}
+          onUpdateTitleLayout={handleUpdateTitleLayout}
+          onDeleteTitle={handleDeleteTitle}
+          onAddTitle={handleAddTitle}
+          onUpdateInstruction={handleUpdateInstruction}
+          onUpdateInstructionLayout={handleUpdateInstructionLayout}
+          onDeleteInstruction={handleDeleteInstruction}
+          onUpdateBlock={handleUpdateBlock}
+          onMoveBlock={handleMoveBlock}
+          onReorderBlock={handleReorderBlock}
+          onAddBlock={handleAddBlock}
+          onDeleteBlock={handleDeleteBlock}
+          onVerifyLowConfidence={handleVerifyLowConfidence}
+        />
+      </main>
+
+      <CropModal
+        isOpen={Boolean(croppingBlock)}
+        imageUrl={imageUrl}
+        caption={croppingBlock?.diagram_note ?? ''}
+        onConfirm={(croppedDataUrl) => {
+          if (!croppingBlock) return;
+          handleUpdateBlock(croppingBlock.id, (prev) => ({
+            ...prev,
+            diagram_image_url: croppedDataUrl,
+          }));
+        }}
+        onClose={() => setCroppingBlockId(null)}
+      />
+
+      <ApiKeyModal
+        isOpen={isApiModalOpen}
+        storedKey={storedApiKey}
+        hasEnvKey={Boolean(envApiKey)}
+        storedModel={storedModel}
+        envModel={envModel}
+        onSave={handleSaveSettings}
+        onClear={handleClearSettings}
+        onClose={() => setIsApiModalOpen(false)}
+      />
+
+      <CameraCaptureModal
+        isOpen={isCameraModalOpen}
+        onCapture={handleSelectFile}
+        onClose={() => setIsCameraModalOpen(false)}
+      />
+    </div>
+  );
+}
+
+export default App;
