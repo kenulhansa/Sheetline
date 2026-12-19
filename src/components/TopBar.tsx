@@ -285,7 +285,7 @@ export function TopBar({
             </>
           ) : (
             <>
-              <Copy className="w-3.5 h-3.5 text-white/85 shrink-0" />
+              <Copy className="w-3.5 h-3.5 text-current shrink-0" />
               <span className="hidden lg:inline">Copy Text</span>
             </>
           )}
@@ -299,7 +299,7 @@ export function TopBar({
           aria-label="Export PDF"
           className="inline-flex items-center gap-1.5 h-8 px-2 lg:px-3 rounded-md border border-white/[0.09] bg-[#0D0D0D] text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.16] hover:text-white active:bg-[#1F1F1F] disabled:text-[#686868] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-[#0D0D0D] disabled:hover:border-white/[0.09] transition-all duration-150 text-[12.5px] font-medium whitespace-nowrap shrink-0"
         >
-          <Printer className="w-3.5 h-3.5 text-white/85 shrink-0" />
+          <Printer className="w-3.5 h-3.5 text-current shrink-0" />
           <span className="hidden lg:inline">Export PDF</span>
         </button>
 

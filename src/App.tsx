@@ -589,7 +589,7 @@ export function App() {
         : 'ready';
 
   return (
-    <div className="h-[100dvh] md:h-auto md:min-h-screen lg:h-screen flex flex-col bg-[#050505] text-white overflow-hidden md:overflow-visible lg:overflow-hidden selection:bg-white/20 selection:text-white">
+    <div className="h-[100dvh] md:h-auto md:min-h-screen lg:h-screen flex flex-col bg-[#050505] text-white overflow-hidden md:overflow-visible lg:overflow-hidden">
       <TopBar
         status={status}
         lowConfidenceCount={lowConfidenceCount}

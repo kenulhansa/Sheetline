@@ -137,7 +137,7 @@ export function ApiKeyModal({
                 placeholder="AIza..."
                 autoComplete="off"
                 spellCheck={false}
-                className="w-full h-9 rounded-md border border-white/[0.12] bg-[#050505] pl-3 pr-9 text-[13px] text-white placeholder:text-[#686868] focus:border-white/35 focus:ring-1 focus:ring-white/15 focus:outline-none transition-colors duration-150"
+                className="w-full h-9 rounded-md border border-white/[0.12] bg-[#050505] pl-3 pr-9 font-mono text-[12.5px] text-white placeholder:text-[#686868] focus:border-white/35 focus:ring-1 focus:ring-white/15 focus:outline-none transition-colors duration-150"
               />
               <button
                 type="button"
@@ -178,8 +178,9 @@ export function ApiKeyModal({
 
           {hasEnvKey && !storedKey && (
             <p className="rounded-md border border-white/[0.09] bg-[#111111] px-3 py-2 text-[11.5px] leading-relaxed text-[#A1A1AA]">
-              Using the integrated demo key. Enter your own Gemini API key above anytime to
-              override it locally.
+              Using the <span className="font-medium text-white/90">Default demo key</span>, which
+              is subject to shared free-tier quota and rate limits. Enter your own Gemini API key
+              above anytime for dedicated quota.
             </p>
           )}
 

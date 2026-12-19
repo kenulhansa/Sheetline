@@ -18,6 +18,23 @@
   color: #ffffff;
 }
 
+/* High-contrast text selection inside the white A4 sheet & its editors */
+.print-a4-sheet::selection,
+.print-a4-sheet *::selection,
+.print-a4-sheet input::selection,
+.print-a4-sheet textarea::selection {
+  background-color: #18181b;
+  color: #ffffff;
+}
+
+.print-a4-sheet::-moz-selection,
+.print-a4-sheet *::-moz-selection,
+.print-a4-sheet input::-moz-selection,
+.print-a4-sheet textarea::-moz-selection {
+  background-color: #18181b;
+  color: #ffffff;
+}
+
 /* Restrained monochrome scrollbars for dark workspace surfaces */
 * {
   scrollbar-width: thin;
@@ -155,23 +172,23 @@
     margin: 0 !important;
     background: #ffffff !important;
     font-size: 13px !important;
-    line-height: 1.55 !important;
+    line-height: 1.68 !important;
     orphans: 3;
     widows: 3;
   }
 
   .print-sections-gap > * + * {
-    margin-top: 0.9rem !important;
+    margin-top: 1rem !important;
   }
 
   .print-instructions-box {
-    padding-top: 0.5rem !important;
-    padding-bottom: 0.5rem !important;
+    padding-top: 0.55rem !important;
+    padding-bottom: 0.55rem !important;
   }
 
   .print-blocks-gap > * + *,
   .print-question-group > * + * {
-    margin-top: 0.75rem !important;
+    margin-top: 0.85rem !important;
   }
 
   .print-question-group {
@@ -244,8 +261,9 @@
     margin-top: 0.55rem !important;
   }
 
-  .print-question .space-y-1\.5 > * + * {
-    margin-top: 0.35rem !important;
+  .print-question .space-y-1\.5 > * + *,
+  .print-question .space-y-2 > * + * {
+    margin-top: 0.45rem !important;
   }
 
   .print-diagram-box {

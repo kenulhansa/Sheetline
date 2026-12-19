@@ -761,8 +761,8 @@ export function InlineEditable({
           <div
             className={`no-print inline-flex max-w-[calc(100vw-2.5rem)] items-center gap-0.5 rounded-lg border border-white/[0.14] bg-[#0D0D0D]/95 backdrop-blur-md px-1.5 py-1 shadow-[0_10px_28px_rgba(0,0,0,0.38)] ring-1 ring-black/20 ${
               isCompactInput
-                ? 'absolute bottom-full left-0 mb-1.5 z-30 whitespace-nowrap'
-                : 'mb-1.5'
+                ? 'absolute bottom-full left-0 mb-2.5 z-30 whitespace-nowrap'
+                : 'mb-2.5'
             }`}
             onMouseDown={(e) => e.preventDefault()}
           >
@@ -798,7 +798,7 @@ export function InlineEditable({
                 commit();
               }
             }}
-            className={`w-full resize-none overflow-hidden rounded-[4px] border-0 bg-white px-1 -mx-1 py-0 text-inherit leading-inherit ring-1 ring-[#9CA3AF] shadow-[0_0_0_3px_rgba(17,24,39,0.06)] focus:outline-none ${inputClassName}`}
+            className={`w-full resize-none overflow-hidden rounded-[4px] border-0 bg-[#FAFAFA] px-1 -mx-1 py-0 text-[#111827] leading-inherit ring-1 ring-[#9CA3AF] shadow-[0_0_0_3px_rgba(17,24,39,0.06)] selection:bg-[#18181B] selection:text-white focus:outline-none ${inputClassName}`}
           />
         ) : (
           <input
@@ -833,7 +833,7 @@ export function InlineEditable({
             }}
             className={`${
               isCompactInput ? 'inline-block w-auto max-w-[5.5rem]' : 'w-full'
-            } rounded-[4px] border-0 bg-white px-1 -mx-1 py-0 text-inherit leading-inherit ring-1 ring-[#9CA3AF] shadow-[0_0_0_3px_rgba(17,24,39,0.06)] focus:outline-none ${inputClassName}`}
+            } rounded-[4px] border-0 bg-[#FAFAFA] px-1 -mx-1 py-0 text-[#111827] leading-inherit ring-1 ring-[#9CA3AF] shadow-[0_0_0_3px_rgba(17,24,39,0.06)] selection:bg-[#18181B] selection:text-white focus:outline-none ${inputClassName}`}
           />
         )}
 
@@ -874,7 +874,7 @@ export function InlineEditable({
           setIsEditing(true);
         }
       }}
-      className={`group/edit relative rounded-[3px] px-1 -mx-1 transition-colors hover:bg-[#F8F9FA] focus:bg-[#F8F9FA] focus:outline-none cursor-text whitespace-pre-wrap break-words ${className}`}
+      className={`group/edit relative rounded-[3px] px-1 -mx-1 transition-colors hover:bg-[#F4F4F5]/75 focus:bg-[#F4F4F5]/75 focus:outline-none cursor-text whitespace-pre-wrap break-words selection:bg-[#18181B] selection:text-white ${className}`}
     >
       {!displayValue ? (
         <span className="no-print text-[#9CA3AF] italic text-[12.5px]">{placeholder}</span>

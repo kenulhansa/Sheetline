@@ -254,10 +254,10 @@ export function SourcePane({
             <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-white/[0.12] bg-[#111111] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
               <ImagePlus className="w-4 h-4" />
             </div>
-            <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-white">
+            <h2 className="max-w-md mx-auto text-[15px] font-semibold tracking-[-0.015em] text-white [text-wrap:balance]">
               Drop a printed question paper
             </h2>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-[#A1A1AA]">
+            <p className="mt-1.5 max-w-md mx-auto text-[13px] leading-relaxed text-[#A1A1AA] [text-wrap:balance]">
               Supports English, Sinhala, or mixed worksheets. Sheetline reconstructs structure,
               questions, options, and figure placeholders.
             </p>

@@ -1,4 +1,11 @@
-import { type DragEvent, type ReactNode, useState } from 'react';
+import {
+  type DragEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   AlertCircle,
   AlignCenter,
@@ -61,7 +68,7 @@ type RenderBlockEntry =
   | { kind: 'question_with_diagrams'; question: SheetBlock; diagrams: SheetBlock[] };
 
 const HOVER_TOOLBAR_WRAPPER_BASE =
-  'no-print pointer-events-none invisible opacity-0 absolute right-0 bottom-full pb-1.5 z-20 transition-opacity duration-150';
+  'no-print pointer-events-none invisible opacity-0 absolute right-0 z-20 transition-opacity duration-150';
 
 const HOVER_TOOLBAR_BLOCK_CLASS = `sheet-block-toolbar ${HOVER_TOOLBAR_WRAPPER_BASE} group-hover/block:visible group-hover/block:opacity-100 group-hover/block:pointer-events-auto group-focus-within/block:visible group-focus-within/block:opacity-100 group-focus-within/block:pointer-events-auto`;
 
@@ -83,10 +90,103 @@ function UnifiedToolbarBar({
   children: ReactNode;
 }) {
   const activeFormat = useActiveFormatting();
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLDivElement>(null);
+  const [placement, setPlacement] = useState<{ placeBelow: boolean; offsetX: number }>({
+    placeBelow: false,
+    offsetX: 0,
+  });
+
+  const updatePosition = useCallback(() => {
+    const wrapper = wrapperRef.current;
+    const pill = pillRef.current;
+    const parent = wrapper?.parentElement;
+    if (!wrapper || !pill || !parent) return;
+
+    const parentRect = parent.getBoundingClientRect();
+    const pillRect = pill.getBoundingClientRect();
+    const scrollEl = parent.closest('.print-sheet-canvas');
+    const bounds = scrollEl
+      ? scrollEl.getBoundingClientRect()
+      : { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight };
+
+    const safeTop = Math.max(bounds.top, 0) + 10;
+    const safeBottom = Math.min(bounds.bottom, window.innerHeight) - 10;
+    const safeLeft = Math.max(bounds.left, 0) + 10;
+    const safeRight = Math.min(bounds.right, window.innerWidth) - 10;
+
+    // Avoid overlapping the sheet's top paper title header when editing blocks directly below it.
+    const sheetEl = parent.closest('.print-a4-sheet');
+    const titleEl = sheetEl?.querySelector<HTMLElement>('[data-sheet-title]');
+    let minAllowedTop = safeTop;
+    if (titleEl && titleEl !== parent && !titleEl.contains(parent)) {
+      const titleRect = titleEl.getBoundingClientRect();
+      if (titleRect.bottom <= parentRect.top) {
+        minAllowedTop = Math.max(minAllowedTop, titleRect.bottom + 10);
+      }
+    }
+
+    const neededHeight = pillRect.height + 10;
+    const spaceAbove = parentRect.top - minAllowedTop;
+    const spaceBelow = safeBottom - parentRect.bottom;
+    const placeBelow = spaceAbove < neededHeight && spaceBelow >= neededHeight;
+
+    // Default anchor is right-0 against parentRect.right; clamp horizontally inside container/viewport.
+    const naturalRight = parentRect.right;
+    const naturalLeft = naturalRight - pillRect.width;
+    let offsetX = 0;
+    if (naturalLeft < safeLeft) {
+      offsetX = Math.min(safeLeft - naturalLeft, Math.max(0, safeRight - naturalRight));
+    } else if (naturalRight > safeRight) {
+      offsetX = safeRight - naturalRight;
+    }
+
+    setPlacement((prev) =>
+      prev.placeBelow === placeBelow && Math.abs(prev.offsetX - offsetX) < 0.5
+        ? prev
+        : { placeBelow, offsetX }
+    );
+  }, []);
+
+  useEffect(() => {
+    const parent = wrapperRef.current?.parentElement;
+    if (!parent) return;
+
+    const handleTrigger = () => {
+      window.requestAnimationFrame(updatePosition);
+    };
+
+    parent.addEventListener('mouseenter', handleTrigger);
+    parent.addEventListener('focusin', handleTrigger);
+    window.addEventListener('resize', handleTrigger);
+
+    return () => {
+      parent.removeEventListener('mouseenter', handleTrigger);
+      parent.removeEventListener('focusin', handleTrigger);
+      window.removeEventListener('resize', handleTrigger);
+    };
+  }, [updatePosition]);
+
+  useEffect(() => {
+    updatePosition();
+  }, [activeFormat, updatePosition]);
 
   return (
-    <div className={className}>
-      <div className={TOOLBAR_PILL_CLASS}>
+    <div
+      ref={wrapperRef}
+      className={`${className} ${
+        placement.placeBelow ? 'top-full pt-2.5' : 'bottom-full pb-2.5'
+      }`}
+    >
+      <div
+        ref={pillRef}
+        style={
+          placement.offsetX !== 0
+            ? { transform: `translateX(${placement.offsetX}px)` }
+            : undefined
+        }
+        className={TOOLBAR_PILL_CLASS}
+      >
         {activeFormat && (
           <>
             <FormattingButtons onFormat={activeFormat} />
@@ -564,7 +664,7 @@ export function DigitalSheetPane({
           embedded ? 'mt-2.5 pl-5 sm:pl-9 print:pl-9' : 'my-1.5'
         } print-break-inside-avoid max-w-full overflow-x-auto print:overflow-visible`}
       >
-        <table className="print-grid-table w-full border-collapse border border-[#D1D5DB] bg-white text-[12px] sm:text-[12.5px] print:text-[12.5px] leading-[1.45]">
+        <table className="print-grid-table w-full border-collapse border border-[#D1D5DB] bg-white text-[12px] sm:text-[12.5px] print:text-[12.5px] leading-[1.6]">
           {header.length > 0 && (
             <thead>
               <tr className="bg-[#F8F9FA]">
@@ -765,8 +865,8 @@ export function DigitalSheetPane({
                   ariaLabel={block.bordered ? 'Framed passage' : 'Section instruction'}
                   className={
                     block.bordered
-                      ? 'text-[13px] leading-[1.6] text-[#111827]'
-                      : 'text-[12.5px] italic leading-[1.6] text-[#4B5563]'
+                      ? 'text-[13px] leading-[1.7] text-[#111827]'
+                      : 'text-[12.5px] italic leading-[1.7] text-[#4B5563]'
                   }
                   inputClassName={alignClass}
                 />
@@ -1024,8 +1124,8 @@ export function DigitalSheetPane({
         <div
           className={
             inlineInQuestionRow
-              ? 'space-y-1.5'
-              : 'mt-2 pl-5 sm:pl-9 print:pl-9 space-y-1.5'
+              ? 'space-y-2'
+              : 'mt-2 pl-5 sm:pl-9 print:pl-9 space-y-2'
           }
         >
           {block.sub_questions.map((sq, sqIdx) => {
@@ -1122,7 +1222,7 @@ export function DigitalSheetPane({
                           onVerifyItems={onVerifyLowConfidence}
                           placeholder="Sub-question text..."
                           ariaLabel={`Sub-question ${sq.label || sqIdx + 1}`}
-                          className={`text-[13px] leading-[1.6] text-[#111827] ${sqAlignClass}`}
+                          className={`text-[13px] leading-[1.7] text-[#111827] ${sqAlignClass}`}
                           inputClassName={sqAlignClass}
                         />
                       </div>
@@ -1144,7 +1244,7 @@ export function DigitalSheetPane({
         <div
           className={`${
             inlineInQuestionRow ? '' : 'mt-2.5 pl-5 sm:pl-9 print:pl-9 '
-          }grid gap-x-3 sm:gap-x-5 print:gap-x-5 gap-y-1.5 ${optionsGridClass}`}
+          }grid gap-x-3 sm:gap-x-5 print:gap-x-5 gap-y-2 ${optionsGridClass}`}
         >
           {block.options.map((opt, optIdx) => {
             const parsed = parsedOptions[optIdx];
@@ -1152,7 +1252,7 @@ export function DigitalSheetPane({
               return (
                 <div key={optIdx} className="min-w-0 flex items-start gap-2">
                   {(parsed.prefix || hasAnyPrefix) && (
-                    <span className="shrink-0 min-w-[1.6rem] pt-[0.5px] text-[13px] leading-[1.55] font-medium text-[#374151]">
+                    <span className="shrink-0 min-w-[1.6rem] pt-[0.5px] text-[13px] leading-[1.68] font-medium text-[#374151]">
                       {parsed.prefix}
                     </span>
                   )}
@@ -1175,7 +1275,7 @@ export function DigitalSheetPane({
                         onVerifyItems={onVerifyLowConfidence}
                         placeholder="Left column..."
                         ariaLabel={`Option ${optIdx + 1} left column`}
-                        className="text-[13px] leading-[1.55] text-[#111827]"
+                        className="text-[13px] leading-[1.68] text-[#111827]"
                       />
                     </div>
                     <div className="min-w-0">
@@ -1196,7 +1296,7 @@ export function DigitalSheetPane({
                         onVerifyItems={onVerifyLowConfidence}
                         placeholder="Right column..."
                         ariaLabel={`Option ${optIdx + 1} right column`}
-                        className="text-[13px] leading-[1.55] text-[#111827]"
+                        className="text-[13px] leading-[1.68] text-[#111827]"
                       />
                     </div>
                   </div>
@@ -1220,7 +1320,7 @@ export function DigitalSheetPane({
                   onVerifyItems={onVerifyLowConfidence}
                   placeholder="Option text..."
                   ariaLabel={`Option ${optIdx + 1}`}
-                  className="text-[13px] leading-[1.55] text-[#111827]"
+                  className="text-[13px] leading-[1.68] text-[#111827]"
                 />
               </div>
             );
@@ -1305,7 +1405,7 @@ export function DigitalSheetPane({
                   onVerifyItems={onVerifyLowConfidence}
                   placeholder="Question prompt..."
                   ariaLabel={`Question ${block.question_number || block.id}`}
-                  className="text-[13.5px] leading-[1.65] text-[#111827]"
+                  className="text-[13.5px] leading-[1.72] text-[#111827]"
                   inputClassName={alignClass}
                 />
               ) : (
@@ -1372,7 +1472,7 @@ export function DigitalSheetPane({
 
       {/* Scrollable Workspace Canvas */}
       <div
-        className={`print-sheet-container flex-1 overflow-auto p-2.5 sm:p-6 lg:p-8 flex justify-center ${
+        className={`print-sheet-container print-sheet-canvas flex-1 overflow-auto p-2.5 sm:p-6 lg:p-8 flex justify-center ${
           !isReconstructing && !document ? 'items-center' : 'items-start'
         }`}
       >
@@ -1422,7 +1522,7 @@ export function DigitalSheetPane({
             <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-white">
               Clean A4 sheet appears here
             </h2>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-[#A1A1AA]">
+            <p className="mt-1.5 max-w-md mx-auto text-[13px] leading-relaxed text-[#A1A1AA] [text-wrap:balance]">
               Upload a photo of a printed exam or worksheet. Every heading, question, sub-part,
               and MCQ option becomes click-to-edit text ready for PDF export.
             </p>
@@ -1439,7 +1539,7 @@ export function DigitalSheetPane({
           </div>
         ) : (
           /* White A4 Paper Preview inside #050505 Dark Workspace */
-          <article className="print-a4-sheet w-full max-w-[794px] min-h-[520px] sm:min-h-[1123px] bg-white border border-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.75),0_4px_20px_rgba(0,0,0,0.45)] rounded-[2px] px-4 pt-9 pb-6 sm:px-14 sm:py-12 text-[#111827]">
+          <article className="print-a4-sheet relative w-full max-w-[794px] min-h-[520px] sm:min-h-[1123px] bg-white border border-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.75),0_4px_20px_rgba(0,0,0,0.45)] rounded-[2px] px-4 pt-12 pb-6 sm:px-14 sm:py-12 text-[#111827] selection:bg-[#18181B] selection:text-white">
             {/* State 1: Initial Loading (no existing document yet) */}
             {isReconstructing && !document && (
               <div className="space-y-5">
@@ -1457,25 +1557,29 @@ export function DigitalSheetPane({
               </div>
             )}
 
-            {/* Calm inline status banner when re-generating an existing sheet */}
+            {/* Calm, uniform regenerating state over the sheet (never selectively hides options) */}
             {isReconstructing && document && (
-              <div
-                className="no-print mb-6 flex items-center justify-between gap-3 rounded-md border border-[#E5E7EB] bg-[#F8F9FA] px-3.5 py-2.5 text-[12px] text-[#4B5563]"
-                role="status"
-                aria-live="polite"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#111827] shrink-0" />
-                  <span className="font-medium text-[#111827]">
-                    {retryNotice || 'Running another extraction pass…'}
-                  </span>
-                  {!retryNotice && (
-                    <span className="hidden sm:inline text-[#6B7280]">
-                      Previous sheet stays in Undo.
-                    </span>
-                  )}
+              <>
+                <div
+                  aria-hidden="true"
+                  className="no-print pointer-events-none absolute inset-0 z-10 rounded-[2px] bg-white/35 backdrop-blur-[0.5px] transition-opacity duration-200"
+                />
+                <div
+                  className="no-print pointer-events-none sticky top-3 z-20 mb-4 flex justify-center"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <div className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-[#0D0D0D]/92 px-3.5 py-1.5 text-[12px] font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-white shrink-0" />
+                    <span>{retryNotice || 'Running another extraction pass…'}</span>
+                    {!retryNotice && (
+                      <span className="hidden sm:inline text-[#A1A1AA] font-normal">
+                        · Previous sheet stays in Undo
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
+              </>
             )}
 
             {/* Error banner when re-generating failed (existing document is preserved below) */}
@@ -1529,13 +1633,14 @@ export function DigitalSheetPane({
           {document && (
             <div
               className={`print-sections-gap space-y-4 transition-opacity duration-200 ${
-                isReconstructing ? 'opacity-50 pointer-events-none select-none' : ''
+                isReconstructing ? 'opacity-65 pointer-events-none select-none' : ''
               }`}
             >
               {/* Paper Title */}
               {document.paper_title && document.paper_title.trim().length > 0 && (
                 <header
-                  className={`group/block relative pb-0.5 ${getAlignClass(
+                  data-sheet-title
+                  className={`group/block relative pb-1 ${getAlignClass(
                     document.titleAlign,
                     'center'
                   )}`}
@@ -1568,7 +1673,7 @@ export function DigitalSheetPane({
                         multiline={false}
                         compact={false}
                         ariaLabel="Paper title"
-                        className={`text-[17px] sm:text-[19px] print:text-[18px] font-semibold tracking-[-0.015em] text-[#111827] leading-snug ${getAlignClass(
+                        className={`text-[17px] sm:text-[19px] print:text-[18px] font-semibold tracking-[-0.015em] text-[#111827] leading-[1.45] ${getAlignClass(
                           document.titleAlign,
                           'center'
                         )}`}
@@ -1584,7 +1689,7 @@ export function DigitalSheetPane({
 
               {/* Top Instructions */}
               {document.instructions.some((inst) => inst.trim().length > 0) && (
-                <div className="print-instructions-box border-y border-[#E5E7EB] py-2.5 space-y-1">
+                <div className="print-instructions-box border-y border-[#E5E7EB] py-2.5 space-y-1.5">
                   {document.instructions.map((inst, idx) => {
                     if (!inst.trim()) return null;
                     const style = document.instructionStyles?.[idx];
@@ -1618,7 +1723,7 @@ export function DigitalSheetPane({
                               lowConfidenceItems={instructionItems}
                               onVerifyItems={onVerifyLowConfidence}
                               ariaLabel={`Instruction ${idx + 1}`}
-                              className="text-[12.5px] leading-[1.55] text-[#374151]"
+                              className="text-[12.5px] leading-[1.68] text-[#374151]"
                               inputClassName={getAlignClass(instAlign, 'left')}
                             />
                           </div>
