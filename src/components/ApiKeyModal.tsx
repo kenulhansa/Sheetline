@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, KeyRound, RotateCcw, Trash2, X } from 'lucide-react';
 import { DEFAULT_GEMINI_MODEL } from '../services/gemini';
+import { getCreditLimitMessage } from '../utils/credits';
 
 interface ApiKeyModalProps {
   isOpen: boolean;
@@ -8,6 +9,7 @@ interface ApiKeyModalProps {
   hasEnvKey: boolean;
   storedModel: string;
   envModel: string;
+  creditLimitReached?: boolean;
   onSave: (key: string, model: string) => void;
   onClear: () => void;
   onClose: () => void;
@@ -19,6 +21,7 @@ export function ApiKeyModal({
   hasEnvKey,
   storedModel,
   envModel,
+  creditLimitReached = false,
   onSave,
   onClear,
   onClose,
@@ -104,7 +107,7 @@ export function ApiKeyModal({
               className={`h-1.5 w-1.5 rounded-full ${
                 storedKey
                   ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.45)]'
-                  : hasEnvKey
+                  : hasEnvKey && !creditLimitReached
                     ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.45)]'
                     : 'bg-amber-400'
               }`}
@@ -118,6 +121,15 @@ export function ApiKeyModal({
             </span>
           </span>
         </div>
+
+        {creditLimitReached && hasEnvKey && !storedKey && (
+          <p
+            role="status"
+            className="mt-3 rounded-md border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-[12px] text-amber-200"
+          >
+            {getCreditLimitMessage()}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-3.5 space-y-3">
           <div>
@@ -176,7 +188,7 @@ export function ApiKeyModal({
             </p>
           </div>
 
-          {hasEnvKey && !storedKey && (
+          {hasEnvKey && !storedKey && !creditLimitReached && (
             <p className="rounded-md border border-white/[0.09] bg-[#111111] px-3 py-2 text-[11.5px] leading-relaxed text-[#A1A1AA]">
               Using the <span className="font-medium text-white/90">Default demo key</span>, which
               is subject to shared free-tier quota and rate limits. Enter your own Gemini API key

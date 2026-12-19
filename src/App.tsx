@@ -11,6 +11,7 @@ import {
   clearApiKey,
   clearModel,
   DEFAULT_GEMINI_MODEL,
+  getApiKeySource,
   getEnvApiKey,
   getEnvModel,
   getStoredApiKey,
@@ -20,6 +21,11 @@ import {
   saveModel,
 } from './services/gemini';
 import type { AppStatus, PaperDocument, SheetBlock } from './types/sheet';
+import {
+  consumeFreeCredit,
+  getCreditLimitMessage,
+  hasRemainingFreeCredits,
+} from './utils/credits';
 import { formatSheetText } from './utils/formatSheetText';
 
 const MAX_UNDO_HISTORY = 25;
@@ -171,6 +177,13 @@ export function App() {
         return;
       }
 
+      const isCustomKey = getApiKeySource() === 'byok';
+      if (!hasRemainingFreeCredits(isCustomKey)) {
+        setError(getCreditLimitMessage());
+        setIsApiModalOpen(true);
+        return;
+      }
+
       const controller = new AbortController();
       abortRef.current = controller;
 
@@ -205,6 +218,7 @@ export function App() {
           }
         );
         if (!controller.signal.aborted) {
+          consumeFreeCredit(isCustomKey);
           setRetryNotice(null);
         }
         const croppedDoc = controller.signal.aborted
@@ -275,6 +289,11 @@ export function App() {
 
     const nextEffectiveKey = updatedStoredKey || envApiKey;
     const nextEffectiveModel = updatedStoredModel || envModel || DEFAULT_GEMINI_MODEL;
+
+    const isCustomKey = Boolean(updatedStoredKey);
+    if (!isCustomKey && !hasRemainingFreeCredits(false)) {
+      return;
+    }
 
     // Auto-run reconstruction if a paper was waiting for an API key or recovering from an error with a new key.
     const keyChanged = nextEffectiveKey !== effectiveApiKey;
@@ -812,6 +831,7 @@ export function App() {
         hasEnvKey={Boolean(envApiKey)}
         storedModel={storedModel}
         envModel={envModel}
+        creditLimitReached={!storedApiKey && Boolean(envApiKey) && !hasRemainingFreeCredits(false)}
         onSave={handleSaveSettings}
         onClear={handleClearSettings}
         onClose={() => setIsApiModalOpen(false)}
