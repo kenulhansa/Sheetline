@@ -3,6 +3,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -30,7 +31,7 @@ import {
   FormattingButtons,
   FormattingToolbarScope,
   InlineEditable,
-  useActiveFormatting,
+  useActiveFormattingBinding,
 } from './InlineEditable';
 
 interface DigitalSheetPaneProps {
@@ -68,11 +69,11 @@ type RenderBlockEntry =
   | { kind: 'question_with_diagrams'; question: SheetBlock; diagrams: SheetBlock[] };
 
 const HOVER_TOOLBAR_WRAPPER_BASE =
-  'no-print pointer-events-none invisible opacity-0 absolute left-0 z-20 transition-opacity duration-150';
+  'no-print pointer-events-none invisible opacity-0 absolute z-30 transition-opacity duration-150';
 
 const HOVER_TOOLBAR_BLOCK_CLASS = `sheet-block-toolbar ${HOVER_TOOLBAR_WRAPPER_BASE} group-hover/block:visible group-hover/block:opacity-100 group-hover/block:pointer-events-auto group-focus-within/block:visible group-focus-within/block:opacity-100 group-focus-within/block:pointer-events-auto`;
 
-const HOVER_TOOLBAR_SUB_CLASS = `${HOVER_TOOLBAR_WRAPPER_BASE} z-30 group-hover/sub:visible group-hover/sub:opacity-100 group-hover/sub:pointer-events-auto group-focus-within/sub:visible group-focus-within/sub:opacity-100 group-focus-within/sub:pointer-events-auto`;
+const HOVER_TOOLBAR_SUB_CLASS = `${HOVER_TOOLBAR_WRAPPER_BASE} z-40 group-hover/sub:visible group-hover/sub:opacity-100 group-hover/sub:pointer-events-auto group-focus-within/sub:visible group-focus-within/sub:opacity-100 group-focus-within/sub:pointer-events-auto`;
 
 const TOOLBAR_PILL_CLASS =
   'flex w-max max-w-[calc(100vw-3rem)] sm:max-w-[calc(100vw-2rem)] flex-wrap sm:flex-nowrap justify-center items-center gap-0.5 rounded-lg border border-white/[0.16] bg-[#111111] px-1.5 py-0.5 text-[#E4E4E7] shadow-[0_10px_28px_rgba(0,0,0,0.42)] ring-1 ring-black/25';
@@ -89,13 +90,16 @@ function UnifiedToolbarBar({
   className: string;
   children: ReactNode;
 }) {
-  const activeFormat = useActiveFormatting();
+  const activeBinding = useActiveFormattingBinding();
+  const activeFormat = activeBinding?.handler ?? null;
+  const activeElement = activeBinding?.element ?? null;
   const wrapperRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLDivElement>(null);
-  const [placement, setPlacement] = useState<{ placeBelow: boolean; offsetX: number }>({
-    placeBelow: false,
-    offsetX: 0,
-  });
+  const [coords, setCoords] = useState<{
+    top: number;
+    left: number;
+    placeBelow: boolean;
+  } | null>(null);
 
   const updatePosition = useCallback(() => {
     const wrapper = wrapperRef.current;
@@ -104,37 +108,55 @@ function UnifiedToolbarBar({
     if (!wrapper || !pill || !parent) return;
 
     const parentRect = parent.getBoundingClientRect();
+    const anchorRect = activeElement?.isConnected
+      ? activeElement.getBoundingClientRect()
+      : parentRect;
     const pillRect = pill.getBoundingClientRect();
+
     const scrollEl = parent.closest('.print-sheet-canvas');
-    const bounds = scrollEl
+    const sheetEl = parent.closest('.print-a4-sheet');
+    const scrollBounds = scrollEl
       ? scrollEl.getBoundingClientRect()
       : { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight };
+    const sheetBounds = sheetEl?.getBoundingClientRect();
 
     const gap = 8;
-    const safeTop = Math.max(bounds.top, 0) + 6;
-    const safeBottom = Math.min(bounds.bottom, window.innerHeight) - 6;
-    const safeLeft = Math.max(bounds.left, 0) + 8;
-    const safeRight = Math.min(bounds.right, window.innerWidth) - 8;
+    const safeTop = Math.max(scrollBounds.top, 0) + 6;
+    const safeBottom = Math.min(scrollBounds.bottom, window.innerHeight) - 6;
+    const containerLeft = sheetBounds
+      ? Math.max(scrollBounds.left, sheetBounds.left, 0)
+      : Math.max(scrollBounds.left, 0);
+    const containerRight = sheetBounds
+      ? Math.min(scrollBounds.right, sheetBounds.right, window.innerWidth)
+      : Math.min(scrollBounds.right, window.innerWidth);
+    const safeLeft = containerLeft + 8;
+    const safeRight = containerRight - 8;
 
-    // Anchor directly above the active block unless doing so would clip above the visible viewport/container.
-    const spaceAbove = parentRect.top - safeTop;
-    const spaceBelow = safeBottom - parentRect.bottom;
+    // Anchor 8px directly above the active element (or hovered block), flipping below only if clipped at container top.
+    const spaceAbove = anchorRect.top - safeTop;
+    const spaceBelow = safeBottom - anchorRect.bottom;
     const placeBelow = spaceAbove < pillRect.height + gap && spaceBelow >= pillRect.height + gap;
 
-    // Center horizontally relative to the block and clamp inside the visible sheet/viewport bounds.
-    const idealLeft = parentRect.left + (parentRect.width - pillRect.width) / 2;
-    const clampedLeft = Math.max(
-      safeLeft,
-      Math.min(idealLeft, safeRight - pillRect.width)
-    );
-    const offsetX = clampedLeft - parentRect.left;
+    const viewportTop = placeBelow
+      ? anchorRect.bottom
+      : Math.max(safeTop, anchorRect.top - pillRect.height - gap);
 
-    setPlacement((prev) =>
-      prev.placeBelow === placeBelow && Math.abs(prev.offsetX - offsetX) < 0.5
+    const idealLeft = anchorRect.left + (anchorRect.width - pillRect.width) / 2;
+    const maxLeft = Math.max(safeLeft, safeRight - pillRect.width);
+    const clampedLeft = Math.max(safeLeft, Math.min(idealLeft, maxLeft));
+
+    const top = Math.round(viewportTop - parentRect.top);
+    const left = Math.round(clampedLeft - parentRect.left);
+
+    setCoords((prev) =>
+      prev &&
+      prev.placeBelow === placeBelow &&
+      prev.top === top &&
+      prev.left === left
         ? prev
-        : { placeBelow, offsetX }
+        : { top, left, placeBelow }
     );
-  }, []);
+  }, [activeElement]);
 
   useEffect(() => {
     const parent = wrapperRef.current?.parentElement;
@@ -150,34 +172,41 @@ function UnifiedToolbarBar({
     scrollEl?.addEventListener('scroll', handleTrigger, { passive: true });
     window.addEventListener('resize', handleTrigger);
 
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(handleTrigger);
+      if (activeElement?.isConnected) {
+        observer.observe(activeElement);
+      }
+      observer.observe(parent);
+    }
+
     return () => {
       parent.removeEventListener('mouseenter', handleTrigger);
       parent.removeEventListener('focusin', handleTrigger);
       scrollEl?.removeEventListener('scroll', handleTrigger);
       window.removeEventListener('resize', handleTrigger);
+      observer?.disconnect();
     };
-  }, [updatePosition]);
+  }, [activeElement, updatePosition]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     updatePosition();
-  }, [activeFormat, updatePosition]);
+  }, [activeFormat, activeElement, updatePosition]);
 
   return (
     <div
       ref={wrapperRef}
+      style={coords ? { top: `${coords.top}px`, left: `${coords.left}px` } : undefined}
       className={`${className} ${
-        placement.placeBelow ? 'top-full pt-2' : 'bottom-full pb-2'
+        coords
+          ? coords.placeBelow
+            ? 'pt-2'
+            : 'pb-2'
+          : 'bottom-full left-0 pb-2'
       }`}
     >
-      <div
-        ref={pillRef}
-        style={
-          placement.offsetX !== 0
-            ? { transform: `translateX(${placement.offsetX}px)` }
-            : undefined
-        }
-        className={TOOLBAR_PILL_CLASS}
-      >
+      <div ref={pillRef} className={TOOLBAR_PILL_CLASS}>
         {activeFormat && (
           <>
             <FormattingButtons onFormat={activeFormat} />
@@ -1331,7 +1360,7 @@ export function DigitalSheetPane({
             }
             aria-label="Delete passage / stem text"
             title="Remove stem text (keep sub-questions)"
-            className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] text-[#6B7280] transition-colors hover:bg-rose-50 hover:text-rose-600"
+            className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] text-[#A1A1AA] transition-colors duration-150 hover:bg-rose-500/20 hover:text-rose-300"
           >
             <X className="w-3 h-3" />
           </button>

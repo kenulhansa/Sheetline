@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -20,23 +21,37 @@ import type { LowConfidenceItem } from '../types/sheet';
 
 export type FormatMarker = '**' | '*' | '__';
 
+export interface ActiveFormattingBinding {
+  handler: (marker: FormatMarker) => void;
+  element: HTMLElement | null;
+}
+
 interface ToolbarActionsContextValue {
-  setActiveField: (fieldId: string, handler: (marker: FormatMarker) => void) => void;
+  setActiveField: (
+    fieldId: string,
+    handler: (marker: FormatMarker) => void,
+    element: HTMLElement | null
+  ) => void;
   clearActiveField: (fieldId: string) => void;
 }
 
 const ToolbarActionsContext = createContext<ToolbarActionsContextValue | null>(null);
-const ToolbarActiveFormatContext = createContext<((marker: FormatMarker) => void) | null>(null);
+const ToolbarActiveBindingContext = createContext<ActiveFormattingBinding | null>(null);
 
 export function FormattingToolbarScope({ children }: { children: ReactNode }) {
   const [binding, setBinding] = useState<{
     fieldId: string;
     handler: (marker: FormatMarker) => void;
+    element: HTMLElement | null;
   } | null>(null);
 
   const setActiveField = useCallback(
-    (fieldId: string, handler: (marker: FormatMarker) => void) => {
-      setBinding({ fieldId, handler });
+    (
+      fieldId: string,
+      handler: (marker: FormatMarker) => void,
+      element: HTMLElement | null
+    ) => {
+      setBinding({ fieldId, handler, element });
     },
     []
   );
@@ -50,17 +65,26 @@ export function FormattingToolbarScope({ children }: { children: ReactNode }) {
     [setActiveField, clearActiveField]
   );
 
+  const activeBinding = useMemo<ActiveFormattingBinding | null>(
+    () => (binding ? { handler: binding.handler, element: binding.element } : null),
+    [binding]
+  );
+
   return (
     <ToolbarActionsContext.Provider value={actions}>
-      <ToolbarActiveFormatContext.Provider value={binding?.handler ?? null}>
+      <ToolbarActiveBindingContext.Provider value={activeBinding}>
         {children}
-      </ToolbarActiveFormatContext.Provider>
+      </ToolbarActiveBindingContext.Provider>
     </ToolbarActionsContext.Provider>
   );
 }
 
 export function useActiveFormatting(): ((marker: FormatMarker) => void) | null {
-  return useContext(ToolbarActiveFormatContext);
+  return useContext(ToolbarActiveBindingContext)?.handler ?? null;
+}
+
+export function useActiveFormattingBinding(): ActiveFormattingBinding | null {
+  return useContext(ToolbarActiveBindingContext);
 }
 
 export function FormattingButtons({
@@ -564,6 +588,7 @@ export function InlineEditable({
 }: InlineEditableProps) {
   const [isEditing, setIsEditing] = useState(() => Boolean(startInEditMode));
   const [draft, setDraft] = useState(() => cleanMathText(value));
+  const fieldRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const fieldId = useId();
@@ -731,12 +756,16 @@ export function InlineEditable({
   const applyFormattingRef = useRef(applyFormatting);
   applyFormattingRef.current = applyFormatting;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!toolbarActions) return;
     if (isEditing) {
-      toolbarActions.setActiveField(fieldId, (marker) => {
-        applyFormattingRef.current(marker);
-      });
+      toolbarActions.setActiveField(
+        fieldId,
+        (marker) => {
+          applyFormattingRef.current(marker);
+        },
+        fieldRef.current
+      );
       return () => {
         toolbarActions.clearActiveField(fieldId);
       };
@@ -753,6 +782,7 @@ export function InlineEditable({
 
     return (
       <div
+        ref={fieldRef}
         className={
           isCompactInput ? 'relative inline-block w-auto max-w-full align-top' : 'w-full'
         }
