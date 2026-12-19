@@ -3,6 +3,7 @@ import { ApiKeyModal } from './components/ApiKeyModal';
 import { CameraCaptureModal } from './components/CameraCaptureModal';
 import { CropModal } from './components/CropModal';
 import { DigitalSheetPane } from './components/DigitalSheetPane';
+import { DiscardConfirmModal } from './components/DiscardConfirmModal';
 import { SourcePane } from './components/SourcePane';
 import { TopBar } from './components/TopBar';
 import {
@@ -40,6 +41,7 @@ export function App() {
 
   const [isApiModalOpen, setIsApiModalOpen] = useState(false);
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
+  const [isDiscardModalOpen, setIsDiscardModalOpen] = useState(false);
   const [croppingBlockId, setCroppingBlockId] = useState<string | null>(null);
   const [activeMobilePane, setActiveMobilePane] = useState<'source' | 'sheet'>('source');
   const [sourceFile, setSourceFile] = useState<File | null>(null);
@@ -56,6 +58,9 @@ export function App() {
 
   const abortRef = useRef<AbortController | null>(null);
   const reviewCycleRef = useRef(0);
+  const guardPushedRef = useRef(false);
+  const ignoreNextPopRef = useRef(false);
+  const hasProtectedWorkRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -64,6 +69,85 @@ export function App() {
       }
     };
   }, [imageUrl]);
+
+  const hasProtectedWork = Boolean(paperDoc) || docState.past.length > 0 || isReconstructing;
+  hasProtectedWorkRef.current = hasProtectedWork;
+
+  const resetToStartWorkspace = useCallback(() => {
+    abortRef.current?.abort();
+    setIsReconstructing(false);
+    setRetryNotice(null);
+    setError(null);
+    setSourceFile(null);
+    setImageUrl(null);
+    setDocState({ doc: null, past: [], future: [] });
+    setCroppingBlockId(null);
+    setIsApiModalOpen(false);
+    setIsCameraModalOpen(false);
+    setIsDiscardModalOpen(false);
+    setActiveMobilePane('source');
+    reviewCycleRef.current = 0;
+  }, []);
+
+  const handleBrandClick = useCallback(() => {
+    if (hasProtectedWork) {
+      setIsDiscardModalOpen(true);
+      return;
+    }
+    resetToStartWorkspace();
+  }, [hasProtectedWork, resetToStartWorkspace]);
+
+  const handleCancelDiscard = useCallback(() => {
+    setIsDiscardModalOpen(false);
+    if (hasProtectedWorkRef.current && !guardPushedRef.current) {
+      window.history.pushState({ sheetlineWorkspace: true }, '');
+      guardPushedRef.current = true;
+    }
+  }, []);
+
+  const handleConfirmDiscard = useCallback(() => {
+    resetToStartWorkspace();
+    if (guardPushedRef.current) {
+      ignoreNextPopRef.current = true;
+      guardPushedRef.current = false;
+      window.history.back();
+    }
+  }, [resetToStartWorkspace]);
+
+  useEffect(() => {
+    if (!hasProtectedWork) return;
+
+    if (!guardPushedRef.current) {
+      window.history.pushState({ sheetlineWorkspace: true }, '');
+      guardPushedRef.current = true;
+    }
+
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, [hasProtectedWork]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (ignoreNextPopRef.current) {
+        ignoreNextPopRef.current = false;
+        return;
+      }
+      if (hasProtectedWorkRef.current) {
+        guardPushedRef.current = false;
+        setIsDiscardModalOpen(true);
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -593,6 +677,7 @@ export function App() {
       <TopBar
         status={status}
         lowConfidenceCount={lowConfidenceCount}
+        hasPaper={Boolean(sourceFile)}
         hasDocument={Boolean(paperDoc) && !isReconstructing}
         canRegenerate={Boolean(sourceFile) && Boolean(paperDoc)}
         isGenerating={isReconstructing}
@@ -600,6 +685,7 @@ export function App() {
         apiKeySource={storedApiKey ? 'byok' : envApiKey ? 'default' : 'none'}
         undoCount={docState.past.length}
         redoCount={docState.future.length}
+        onBrandClick={handleBrandClick}
         onSelectFile={handleSelectFile}
         onOpenCameraModal={() => setIsCameraModalOpen(true)}
         onUndo={handleUndo}
@@ -735,6 +821,13 @@ export function App() {
         isOpen={isCameraModalOpen}
         onCapture={handleSelectFile}
         onClose={() => setIsCameraModalOpen(false)}
+      />
+
+      <DiscardConfirmModal
+        isOpen={isDiscardModalOpen}
+        isReconstructing={isReconstructing}
+        onCancel={handleCancelDiscard}
+        onConfirm={handleConfirmDiscard}
       />
     </div>
   );

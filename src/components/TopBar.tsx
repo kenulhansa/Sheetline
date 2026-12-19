@@ -17,6 +17,7 @@ import type { AppStatus } from '../types/sheet';
 interface TopBarProps {
   status: AppStatus;
   lowConfidenceCount: number;
+  hasPaper: boolean;
   hasDocument: boolean;
   canRegenerate: boolean;
   isGenerating: boolean;
@@ -24,6 +25,7 @@ interface TopBarProps {
   apiKeySource: ApiKeySource;
   undoCount: number;
   redoCount: number;
+  onBrandClick: () => void;
   onSelectFile: (file: File) => void;
   onOpenCameraModal: () => void;
   onUndo: () => void;
@@ -64,6 +66,7 @@ const STATUS_META: Record<
 export function TopBar({
   status,
   lowConfidenceCount,
+  hasPaper,
   hasDocument,
   canRegenerate,
   isGenerating,
@@ -71,6 +74,7 @@ export function TopBar({
   apiKeySource,
   undoCount,
   redoCount,
+  onBrandClick,
   onSelectFile,
   onOpenCameraModal,
   onUndo,
@@ -110,7 +114,13 @@ export function TopBar({
     <header className="no-print shrink-0 border-b border-white/[0.09] bg-[#050505]/95 backdrop-blur-md px-3 sm:px-5 py-2 md:py-0 md:h-[52px] flex items-start md:items-center justify-between gap-2 shadow-[inset_0_-1px_0_rgba(255,255,255,0.03)]">
       {/* Left: Brand wordmark + subtle status */}
       <div className="flex items-center gap-2 sm:gap-3 h-8 shrink-0">
-        <div className="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={onBrandClick}
+          title={hasPaper ? 'Return to start screen' : 'Sheetline home'}
+          aria-label="Sheetline — Return to start screen"
+          className="inline-flex items-center gap-2 shrink-0 rounded-md px-1 -mx-1 py-0.5 text-white hover:opacity-85 active:opacity-75 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/35 transition-opacity duration-150"
+        >
           <svg
             width="18"
             height="18"
@@ -159,7 +169,7 @@ export function TopBar({
           <span className="text-[15px] font-semibold tracking-[-0.02em] text-white">
             Sheetline
           </span>
-        </div>
+        </button>
 
         <span
           className={`sm:hidden h-2 w-2 rounded-full shrink-0 ${statusMeta.dotClass}`}
@@ -203,28 +213,31 @@ export function TopBar({
           </button>
         )}
 
-        <div className="inline-flex items-center shrink-0 rounded-md shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={status === 'reconstructing'}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-l-md bg-white text-[#050505] hover:bg-[#E4E4E7] active:bg-[#D4D4D8] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 text-[12.5px] font-medium whitespace-nowrap"
-          >
-            <Upload className="w-3.5 h-3.5 shrink-0" />
-            <span className="sm:hidden">Upload</span>
-            <span className="hidden sm:inline">Upload Paper</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenCameraModal}
-            disabled={status === 'reconstructing'}
-            title="Capture photo with camera"
-            aria-label="Capture photo with camera"
-            className="inline-flex items-center justify-center h-8 px-2 rounded-r-md border-l border-black/15 bg-white text-[#050505] hover:bg-[#E4E4E7] active:bg-[#D4D4D8] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150"
-          >
-            <Camera className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        {hasPaper && (
+          <div className="inline-flex items-center shrink-0 rounded-md shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={status === 'reconstructing'}
+              title="Upload or replace paper"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-l-md bg-white text-[#050505] hover:bg-[#E4E4E7] active:bg-[#D4D4D8] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 text-[12.5px] font-medium whitespace-nowrap"
+            >
+              <Upload className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Upload</span>
+              <span className="hidden sm:inline">Upload Paper</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenCameraModal}
+              disabled={status === 'reconstructing'}
+              title="Capture photo with camera"
+              aria-label="Capture photo with camera"
+              className="inline-flex items-center justify-center h-8 px-2 rounded-r-md border-l border-black/15 bg-white text-[#050505] hover:bg-[#E4E4E7] active:bg-[#D4D4D8] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150"
+            >
+              <Camera className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         <div
           className="no-print inline-flex items-center rounded-md border border-white/[0.09] bg-[#0D0D0D] divide-x divide-white/[0.09] shrink-0"
