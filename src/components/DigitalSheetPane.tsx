@@ -1559,7 +1559,7 @@ export function DigitalSheetPane({
           </div>
         ) : (
           /* White A4 Paper Preview inside #050505 Dark Workspace */
-          <article className="print-a4-sheet relative w-full max-w-[794px] min-h-[520px] sm:min-h-[1123px] bg-white border border-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.75),0_4px_20px_rgba(0,0,0,0.45)] rounded-[2px] px-4 pt-12 pb-6 sm:px-14 sm:py-12 text-[#111827] selection:bg-[#18181B] selection:text-white">
+          <article className="print-a4-sheet relative flex flex-col w-full max-w-[794px] min-h-[520px] sm:min-h-[1123px] bg-white border border-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.75),0_4px_20px_rgba(0,0,0,0.45)] rounded-[2px] px-4 pt-12 pb-6 sm:px-14 sm:py-12 text-[#111827] selection:bg-[#18181B] selection:text-white">
             {/* State 1: Initial Loading (no existing document yet) */}
             {isReconstructing && !document && (
               <div className="space-y-5">
@@ -1904,69 +1904,71 @@ export function DigitalSheetPane({
           )}
 
           {document && (
-            <footer className="print-only print-footer font-sans text-[#64748b]">
-              <p className="text-center text-[9px] font-normal tracking-[0.02em] text-slate-400">
-                Made with
-              </p>
-              <a
-                href="https://sheetline-green.vercel.app"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="print-brand-link inline-flex items-center gap-1.5 text-[#64748b] no-underline"
-              >
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 18 18"
-                  fill="none"
-                  aria-hidden="true"
-                  className="shrink-0 text-[#64748b]"
+            <footer className="print-footer relative z-20 mt-auto pt-8 flex flex-col items-center justify-center gap-1 font-sans text-[#64748b]">
+              <div className="w-full border-t border-slate-200 pt-4 flex flex-col items-center justify-center gap-1">
+                <p className="text-center text-[9px] font-normal tracking-[0.02em] text-slate-400">
+                  Made with
+                </p>
+                <a
+                  href="https://sheetline-green.vercel.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="print-brand-link inline-flex items-center gap-1.5 no-underline text-inherit cursor-pointer pointer-events-auto hover:text-[#475569] transition-colors text-[11px] leading-tight"
                 >
-                  <rect
-                    x="2.25"
-                    y="1.75"
-                    width="13.5"
-                    height="14.5"
-                    rx="2"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                  />
-                  <line
-                    x1="5.25"
-                    y1="6"
-                    x2="12.75"
-                    y2="6"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                  />
-                  <line
-                    x1="5.25"
-                    y1="9"
-                    x2="12.75"
-                    y2="9"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                  />
-                  <line
-                    x1="5.25"
-                    y1="12"
-                    x2="9.75"
-                    y2="12"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <span className="font-semibold tracking-[-0.02em] text-[#64748b]">
-                  Sheetline
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="font-normal text-[#64748b]">
-                  Digital Worksheet Reconstruction
-                </span>
-              </a>
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 18 18"
+                    fill="none"
+                    aria-hidden="true"
+                    className="shrink-0"
+                  >
+                    <rect
+                      x="2.25"
+                      y="1.75"
+                      width="13.5"
+                      height="14.5"
+                      rx="2"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                    />
+                    <line
+                      x1="5.25"
+                      y1="6"
+                      x2="12.75"
+                      y2="6"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="5.25"
+                      y1="9"
+                      x2="12.75"
+                      y2="9"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="5.25"
+                      y1="12"
+                      x2="9.75"
+                      y2="12"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span className="font-semibold tracking-[-0.02em]">
+                    Sheetline
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-normal">
+                    Digital Worksheet Reconstruction
+                  </span>
+                </a>
+              </div>
             </footer>
           )}
           </article>
