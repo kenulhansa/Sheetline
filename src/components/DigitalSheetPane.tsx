@@ -1904,11 +1904,16 @@ export function DigitalSheetPane({
           )}
 
           {document && (
-            <footer
-              aria-hidden="true"
-              className="print-only print-footer font-sans text-[#64748b]"
-            >
-              <div className="flex items-center gap-1.5">
+            <footer className="print-only print-footer font-sans text-[#64748b]">
+              <p className="text-center text-[9px] font-normal tracking-[0.02em] text-slate-400">
+                Made with
+              </p>
+              <a
+                href="https://sheetline-green.vercel.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="print-brand-link inline-flex items-center gap-1.5 text-[#64748b] no-underline"
+              >
                 <svg
                   width="13"
                   height="13"
@@ -1961,8 +1966,7 @@ export function DigitalSheetPane({
                 <span className="font-normal text-[#64748b]">
                   Digital Worksheet Reconstruction
                 </span>
-              </div>
-              <div className="print-page-counter font-medium text-[#64748b]" />
+              </a>
             </footer>
           )}
           </article>

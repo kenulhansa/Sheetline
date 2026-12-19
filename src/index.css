@@ -123,11 +123,42 @@
   display: none;
 }
 
+.print-brand-link {
+  color: #64748b;
+  text-decoration: none;
+}
+
 /* Clean A4 print stylesheet: hide app chrome & source pane, print only the digital sheet */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 0;
+    margin: 14mm 16mm 18mm 16mm;
+
+    @top-left {
+      content: '';
+    }
+    @top-center {
+      content: '';
+    }
+    @top-right {
+      content: '';
+    }
+    @bottom-left {
+      content: '';
+    }
+    @bottom-center {
+      content: '';
+    }
+    @bottom-right {
+      content: counter(page) ' / ' counter(pages);
+      font-family: 'Inter', 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif;
+      font-size: 8.5pt;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: #64748b;
+      vertical-align: top;
+      padding-top: 4mm;
+    }
   }
 
   html,
@@ -173,7 +204,7 @@
     min-height: 0 !important;
     border: none !important;
     box-shadow: none !important;
-    padding: 14mm 16mm 18mm 16mm !important;
+    padding: 0 !important;
     margin: 0 !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
@@ -189,24 +220,30 @@
 
   .print-footer {
     display: flex !important;
+    flex-direction: column !important;
     align-items: center !important;
-    justify-content: space-between !important;
-    position: fixed !important;
-    bottom: 8mm !important;
-    left: 16mm !important;
-    right: 16mm !important;
-    padding-top: 2mm !important;
+    justify-content: center !important;
+    gap: 1.5mm !important;
+    margin-top: 8mm !important;
+    padding-top: 3mm !important;
     border-top: 0.25mm solid #e2e8f0 !important;
     background: #ffffff !important;
     color: #64748b !important;
     font-family: 'Inter', 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif !important;
     font-size: 8.5pt !important;
-    line-height: 1.2 !important;
+    line-height: 1.25 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
-  .print-page-counter::after {
-    content: counter(page) ' / ' counter(pages);
-    font-variant-numeric: tabular-nums;
+  .print-brand-link,
+  .print-brand-link:visited,
+  .print-brand-link:hover {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 1.5mm !important;
+    color: #64748b !important;
+    text-decoration: none !important;
   }
 
   .print-sections-gap > * + * {
