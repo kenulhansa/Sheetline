@@ -1902,6 +1902,69 @@ export function DigitalSheetPane({
               )}
             </div>
           )}
+
+          {document && (
+            <footer
+              aria-hidden="true"
+              className="print-only print-footer font-sans text-[#64748b]"
+            >
+              <div className="flex items-center gap-1.5">
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 18 18"
+                  fill="none"
+                  aria-hidden="true"
+                  className="shrink-0 text-[#64748b]"
+                >
+                  <rect
+                    x="2.25"
+                    y="1.75"
+                    width="13.5"
+                    height="14.5"
+                    rx="2"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                  />
+                  <line
+                    x1="5.25"
+                    y1="6"
+                    x2="12.75"
+                    y2="6"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1="5.25"
+                    y1="9"
+                    x2="12.75"
+                    y2="9"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1="5.25"
+                    y1="12"
+                    x2="9.75"
+                    y2="12"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span className="font-semibold tracking-[-0.02em] text-[#64748b]">
+                  Sheetline
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-normal text-[#64748b]">
+                  Digital Worksheet Reconstruction
+                </span>
+              </div>
+              <div className="print-page-counter font-medium text-[#64748b]" />
+            </footer>
+          )}
           </article>
         )}
       </div>

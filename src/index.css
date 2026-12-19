@@ -118,11 +118,16 @@
   pointer-events: none !important;
 }
 
+/* Print-only elements stay hidden on screen */
+.print-only {
+  display: none;
+}
+
 /* Clean A4 print stylesheet: hide app chrome & source pane, print only the digital sheet */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 10mm 12mm;
+    margin: 0;
   }
 
   html,
@@ -168,13 +173,40 @@
     min-height: 0 !important;
     border: none !important;
     box-shadow: none !important;
-    padding: 0 !important;
+    padding: 14mm 16mm 18mm 16mm !important;
     margin: 0 !important;
+    box-sizing: border-box !important;
     background: #ffffff !important;
     font-size: 13px !important;
     line-height: 1.68 !important;
     orphans: 3;
     widows: 3;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-footer {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    position: fixed !important;
+    bottom: 8mm !important;
+    left: 16mm !important;
+    right: 16mm !important;
+    padding-top: 2mm !important;
+    border-top: 0.25mm solid #e2e8f0 !important;
+    background: #ffffff !important;
+    color: #64748b !important;
+    font-family: 'Inter', 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif !important;
+    font-size: 8.5pt !important;
+    line-height: 1.2 !important;
+  }
+
+  .print-page-counter::after {
+    content: counter(page) ' / ' counter(pages);
+    font-variant-numeric: tabular-nums;
   }
 
   .print-sections-gap > * + * {
