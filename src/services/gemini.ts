@@ -1330,8 +1330,7 @@ function normalizeDocument(raw: unknown): PaperDocument {
 }
 
 function shouldFallbackToDefaultModel(status: number, message: string): boolean {
-  if (status === 404) return true;
-  if (status === 400 && /model|not found|unsupported/i.test(message)) {
+  if (status === 400 && /model|unsupported/i.test(message) && !/not[_\s-]?found/i.test(message)) {
     return true;
   }
   return false;
@@ -1496,12 +1495,32 @@ async function requestPaperReconstruction(
   });
 }
 
-const TRANSIENT_RETRY_DELAYS_MS = [1500, 3000, 6000];
+const BASE_RETRY_DELAY_MS = 1000;
+const MAX_TRANSIENT_RETRIES = 3;
 
 export interface RetryStatusInfo {
   attempt: number;
   maxRetries: number;
   delayMs: number;
+}
+
+function computeRetryDelayMs(retryIndex: number): number {
+  const exponentialMs = BASE_RETRY_DELAY_MS * 2 ** retryIndex; // ~1s, ~2s, ~4s
+  const jitterMs = Math.round(Math.random() * Math.min(500, exponentialMs * 0.25));
+  return exponentialMs + jitterMs;
+}
+
+function isModelNotFoundError(status: number, apiStatus: string, message: string): boolean {
+  if (status === 404) return true;
+  if (apiStatus.toUpperCase() === 'NOT_FOUND') return true;
+  return /\bnot[_\s-]?found\b|model.*not\s+found|is\s+not\s+found\s+for\s+api\s+version|does\s+not\s+exist/i.test(
+    message
+  );
+}
+
+function formatModelNotFoundError(model: string): string {
+  const safeModel = model.trim() || DEFAULT_GEMINI_MODEL;
+  return `Model "${safeModel}" was not found (404). Check the model name or your Gemini API key in Settings. ("${safeModel}" මාදිලිය හමු නොවීය — Settings හි Model නාමය හෝ API Key එක පරීක්ෂා කරන්න.)`;
 }
 
 function isTransientHttpStatus(status: number): boolean {
@@ -1514,7 +1533,11 @@ function isTransientHttpStatus(status: number): boolean {
   );
 }
 
-function isTransientErrorMessage(message: string): boolean {
+function isTransientErrorMessage(apiStatus: string, message: string): boolean {
+  const normalizedStatus = apiStatus.toUpperCase();
+  if (normalizedStatus === 'UNAVAILABLE' || normalizedStatus === 'RESOURCE_EXHAUSTED') {
+    return true;
+  }
   return /unavailable|high demand|overloaded|rate limit|quota|resource_exhausted|try again|temporar|timeout|timed out|network|failed to fetch/i.test(
     message
   );
@@ -1542,34 +1565,50 @@ function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-async function readErrorMessage(response: Response): Promise<string> {
-  let errorMessage = `Gemini API error (${response.status})`;
+async function readApiErrorInfo(
+  response: Response
+): Promise<{ message: string; apiStatus: string }> {
+  let message = `Gemini API error (${response.status})`;
+  let apiStatus = '';
   try {
     const errJson = (await response.clone().json()) as {
       error?: { message?: string; status?: string };
     };
+    if (errJson?.error?.status) {
+      apiStatus = errJson.error.status;
+    }
     if (errJson?.error?.message) {
-      errorMessage = errJson.error.message;
-    } else if (errJson?.error?.status) {
-      errorMessage = `${errJson.error.status} (${response.status})`;
+      message = errJson.error.message;
+    } else if (apiStatus) {
+      message = `${apiStatus} (${response.status})`;
     }
   } catch {
     // Keep default status message when error body is not JSON.
   }
-  return errorMessage;
+  return { message, apiStatus };
 }
 
-function formatFinalApiError(status: number, message: string): string {
-  if (status === 503 || /unavailable|high demand|overloaded/i.test(message)) {
+function formatFinalApiError(status: number, apiStatus: string, message: string): string {
+  const normalizedStatus = apiStatus.toUpperCase();
+  if (
+    status === 503 ||
+    normalizedStatus === 'UNAVAILABLE' ||
+    /unavailable|high demand|overloaded/i.test(message)
+  ) {
     return 'Gemini is experiencing temporary high demand (503). Please retry in a moment or use your own API key.';
   }
-  if (status === 429 || /rate limit|quota|resource_exhausted/i.test(message)) {
+  if (
+    status === 429 ||
+    normalizedStatus === 'RESOURCE_EXHAUSTED' ||
+    /rate limit|quota|resource_exhausted/i.test(message)
+  ) {
     return 'API rate limit reached (429). Please retry in a moment or use your own API key.';
   }
   return message;
 }
 
 async function requestWithTransientRetry(
+  model: string,
   endpoint: string,
   apiKey: string,
   base64: string,
@@ -1578,9 +1617,7 @@ async function requestWithTransientRetry(
   maxOutputTokens: number | null = 16384,
   onRetryStatus?: (info: RetryStatusInfo) => void
 ): Promise<{ response: Response; errorMessage: string }> {
-  const maxRetries = TRANSIENT_RETRY_DELAYS_MS.length;
-
-  for (let retryIdx = 0; retryIdx <= maxRetries; retryIdx += 1) {
+  for (let retryIdx = 0; retryIdx <= MAX_TRANSIENT_RETRIES; retryIdx += 1) {
     let response: Response;
     try {
       response = await requestPaperReconstruction(
@@ -1595,9 +1632,13 @@ async function requestWithTransientRetry(
       if (isAbortError(err, signal)) {
         throw err;
       }
-      if (retryIdx < maxRetries) {
-        const delayMs = TRANSIENT_RETRY_DELAYS_MS[retryIdx];
-        onRetryStatus?.({ attempt: retryIdx + 1, maxRetries, delayMs });
+      if (retryIdx < MAX_TRANSIENT_RETRIES) {
+        const delayMs = computeRetryDelayMs(retryIdx);
+        onRetryStatus?.({
+          attempt: retryIdx + 1,
+          maxRetries: MAX_TRANSIENT_RETRIES,
+          delayMs,
+        });
         await sleepWithAbort(delayMs, signal);
         continue;
       }
@@ -1610,13 +1651,23 @@ async function requestWithTransientRetry(
       return { response, errorMessage: '' };
     }
 
-    const errorMessage = await readErrorMessage(response);
-    const isTransient =
-      isTransientHttpStatus(response.status) || isTransientErrorMessage(errorMessage);
+    const { message: errorMessage, apiStatus } = await readApiErrorInfo(response);
 
-    if (isTransient && retryIdx < maxRetries) {
-      const delayMs = TRANSIENT_RETRY_DELAYS_MS[retryIdx];
-      onRetryStatus?.({ attempt: retryIdx + 1, maxRetries, delayMs });
+    // Do not retry 404 / NOT_FOUND / model-not-found errors.
+    if (isModelNotFoundError(response.status, apiStatus, errorMessage)) {
+      throw new Error(formatModelNotFoundError(model));
+    }
+
+    const isTransient =
+      isTransientHttpStatus(response.status) || isTransientErrorMessage(apiStatus, errorMessage);
+
+    if (isTransient && retryIdx < MAX_TRANSIENT_RETRIES) {
+      const delayMs = computeRetryDelayMs(retryIdx);
+      onRetryStatus?.({
+        attempt: retryIdx + 1,
+        maxRetries: MAX_TRANSIENT_RETRIES,
+        delayMs,
+      });
       await sleepWithAbort(delayMs, signal);
       continue;
     }
@@ -1624,7 +1675,7 @@ async function requestWithTransientRetry(
     return {
       response,
       errorMessage: isTransient
-        ? formatFinalApiError(response.status, errorMessage)
+        ? formatFinalApiError(response.status, apiStatus, errorMessage)
         : errorMessage,
     };
   }
@@ -1659,6 +1710,7 @@ export async function reconstructPaperWithGemini(
     const model = candidateModels[idx];
     const endpoint = buildGenerateContentEndpoint(model);
     let { response: attempt, errorMessage } = await requestWithTransientRetry(
+      model,
       endpoint,
       resolvedKey,
       base64,
@@ -1671,6 +1723,7 @@ export async function reconstructPaperWithGemini(
     // Retry without explicit maxOutputTokens if an older custom model rejects 16384.
     if (!attempt.ok && attempt.status === 400 && /maxOutputTokens|max_output_tokens/i.test(errorMessage)) {
       const retryResult = await requestWithTransientRetry(
+        model,
         endpoint,
         resolvedKey,
         base64,
