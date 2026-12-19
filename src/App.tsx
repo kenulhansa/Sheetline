@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { ApiKeyModal } from './components/ApiKeyModal';
 import { CameraCaptureModal } from './components/CameraCaptureModal';
 import { CropModal } from './components/CropModal';
@@ -736,6 +737,7 @@ export function App() {
         onCapture={handleSelectFile}
         onClose={() => setIsCameraModalOpen(false)}
       />
+      <Analytics />
     </div>
   );
 }
