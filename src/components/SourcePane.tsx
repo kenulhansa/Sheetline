@@ -152,19 +152,19 @@ export function SourcePane({
   return (
     <section
       aria-label="Source Paper"
-      className={`no-print relative flex-1 min-h-0 flex-col border-b lg:border-b-0 lg:border-r border-[#E5E7EB] bg-[#F8F9FA] md:min-h-[340px] lg:min-h-0 lg:h-full overflow-hidden ${
+      className={`no-print relative flex-1 min-h-0 flex-col border-b lg:border-b-0 lg:border-r border-white/[0.09] bg-[#050505] bg-[radial-gradient(ellipse_80%_45%_at_50%_0%,rgba(255,255,255,0.03),transparent)] md:min-h-[340px] lg:min-h-0 lg:h-full overflow-hidden ${
         mobileHidden ? 'hidden md:flex' : 'flex'
       }`}
     >
       {/* Pane Header */}
-      <div className="h-10 shrink-0 border-b border-[#E5E7EB] bg-white px-3 sm:px-4 flex items-center justify-between gap-2">
+      <div className="h-10 shrink-0 border-b border-white/[0.09] bg-[#080808] px-3 sm:px-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6B7280] shrink-0">
+          <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#A1A1AA] shrink-0">
             Source Paper
           </span>
           {fileName && (
             <span
-              className="text-[12px] text-[#6B7280] truncate border-l border-[#E5E7EB] pl-2"
+              className="text-[12px] text-[#686868] truncate border-l border-white/[0.09] pl-2"
               title={fileName}
             >
               {fileName}
@@ -174,14 +174,14 @@ export function SourcePane({
 
         {imageUrl && (
           <div className="flex items-center gap-1 shrink-0">
-            <div className="inline-flex items-center rounded-md border border-[#E5E7EB] bg-[#F8F9FA] p-0.5 text-[11px]">
+            <div className="inline-flex items-center rounded-md border border-white/[0.09] bg-[#050505] p-0.5 text-[11px]">
               <button
                 type="button"
                 onClick={handleFit}
-                className={`px-2 py-0.5 rounded-[4px] font-medium transition-colors ${
+                className={`px-2 py-0.5 rounded-[4px] font-medium transition-all duration-150 ${
                   fitMode
-                    ? 'bg-white text-[#111827] border border-[#E5E7EB]'
-                    : 'text-[#6B7280] hover:text-[#111827] border border-transparent'
+                    ? 'bg-[#171717] text-white border border-white/[0.14]'
+                    : 'text-[#A1A1AA] hover:text-white border border-transparent'
                 }`}
               >
                 Fit
@@ -192,7 +192,7 @@ export function SourcePane({
                 disabled={!fitMode && zoomPercent <= MIN_ZOOM}
                 title="Zoom out"
                 aria-label="Zoom out"
-                className="p-1 text-[#6B7280] hover:text-[#111827] disabled:opacity-40"
+                className="p-1 text-[#A1A1AA] hover:text-white disabled:opacity-30 transition-colors duration-150"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
@@ -200,10 +200,10 @@ export function SourcePane({
                 type="button"
                 onClick={handleActualSize}
                 title="Reset to 100%"
-                className={`px-1.5 py-0.5 rounded-[4px] tabular-nums font-medium transition-colors ${
+                className={`px-1.5 py-0.5 rounded-[4px] tabular-nums font-medium transition-all duration-150 ${
                   !fitMode
-                    ? 'bg-white text-[#111827] border border-[#E5E7EB]'
-                    : 'text-[#6B7280] hover:text-[#111827] border border-transparent'
+                    ? 'bg-[#171717] text-white border border-white/[0.14]'
+                    : 'text-[#A1A1AA] hover:text-white border border-transparent'
                 }`}
               >
                 {fitMode ? 'Auto' : `${zoomPercent}%`}
@@ -214,7 +214,7 @@ export function SourcePane({
                 disabled={!fitMode && zoomPercent >= MAX_ZOOM}
                 title="Zoom in"
                 aria-label="Zoom in"
-                className="p-1 text-[#6B7280] hover:text-[#111827] disabled:opacity-40"
+                className="p-1 text-[#A1A1AA] hover:text-white disabled:opacity-30 transition-colors duration-150"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
@@ -245,27 +245,27 @@ export function SourcePane({
           className="flex-1 p-5 sm:p-8 flex items-center justify-center"
         >
           <div
-            className={`w-full max-w-md rounded-lg border border-dashed bg-white px-6 py-10 text-center transition-colors ${
+            className={`w-full max-w-md rounded-xl border border-dashed bg-[#0D0D0D]/80 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.045),transparent_70%)] px-6 py-10 text-center transition-all duration-200 ${
               isDragging
-                ? 'border-[#111827] bg-[#F8F9FA]'
-                : 'border-[#D1D5DB] hover:border-[#9CA3AF]'
+                ? 'border-white/50 bg-[#111111] shadow-[0_0_48px_rgba(255,255,255,0.08)]'
+                : 'border-white/[0.14] hover:border-white/[0.24] hover:shadow-[0_0_36px_rgba(255,255,255,0.04)]'
             }`}
           >
-            <div className="mx-auto mb-3.5 flex h-10 w-10 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F8F9FA] text-[#4B5563]">
+            <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-white/[0.12] bg-[#111111] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
               <ImagePlus className="w-4 h-4" />
             </div>
-            <h2 className="text-[14px] font-semibold text-[#111827]">
+            <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-white">
               Drop a printed question paper
             </h2>
-            <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#6B7280]">
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[#A1A1AA]">
               Supports English, Sinhala, or mixed worksheets. Sheetline reconstructs structure,
               questions, options, and figure placeholders.
             </p>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#111827] text-white hover:bg-[#1F2937] transition-colors text-[12.5px] font-medium"
+                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-white text-[#050505] hover:bg-[#E4E4E7] active:bg-[#D4D4D8] transition-all duration-150 text-[12.5px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Choose Image</span>
@@ -274,13 +274,13 @@ export function SourcePane({
                 type="button"
                 onClick={onOpenCameraModal}
                 disabled={isReconstructing}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F8F9FA] disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-[12.5px] font-medium"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-white/[0.12] bg-[#111111] text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.2] hover:text-white active:bg-[#1F1F1F] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 text-[12.5px] font-medium"
               >
-                <Camera className="w-3.5 h-3.5 text-[#4B5563]" />
+                <Camera className="w-3.5 h-3.5 text-white/85" />
                 <span>Capture Photo</span>
               </button>
             </div>
-            <p className="mt-4 text-[11px] text-[#9CA3AF]">
+            <p className="mt-4 text-[11px] tracking-[0.04em] text-[#686868]">
               JPG, PNG, or WEBP
             </p>
           </div>
@@ -304,8 +304,8 @@ export function SourcePane({
           }`}
         >
           {isDragging && (
-            <div className="absolute inset-3 z-20 rounded-lg border border-dashed border-[#111827] bg-white/90 flex items-center justify-center">
-              <p className="text-[13px] font-medium text-[#111827]">Drop image to replace paper</p>
+            <div className="absolute inset-3 z-20 rounded-xl border border-dashed border-white/50 bg-[#050505]/85 backdrop-blur-sm flex items-center justify-center">
+              <p className="text-[13px] font-medium text-white">Drop image to replace paper</p>
             </div>
           )}
 
@@ -331,7 +331,7 @@ export function SourcePane({
                       maxWidth: 'none',
                     }
               }
-              className={`rounded border border-[#E5E7EB] bg-white select-none ${
+              className={`rounded border border-white/[0.12] bg-white shadow-[0_12px_40px_rgba(0,0,0,0.65)] select-none ${
                 fitMode
                   ? 'max-h-[calc(100dvh-168px)] md:max-h-[calc(100vh-140px)] w-auto max-w-full object-contain'
                   : 'block h-auto'
@@ -345,16 +345,16 @@ export function SourcePane({
         <>
           <div
             aria-hidden="true"
-            className="source-scan-overlay no-print pointer-events-none absolute inset-x-0 top-10 bottom-0 z-10 overflow-hidden bg-white/10"
+            className="source-scan-overlay no-print pointer-events-none absolute inset-x-0 top-10 bottom-0 z-10 overflow-hidden bg-black/15"
           >
             <div className="source-scan-sweep absolute inset-x-0">
-              <div className="absolute inset-x-0 bottom-0 h-px bg-[#111827]/20" />
+              <div className="absolute inset-x-0 bottom-0 h-px bg-white/30" />
             </div>
           </div>
 
           <div className="no-print pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-20">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white/95 shadow-sm px-3 py-1 text-[11.5px] font-medium text-[#111827] whitespace-nowrap">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#111827] animate-pulse" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-[#0D0D0D]/90 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.6)] px-3 py-1 text-[11.5px] font-medium text-white whitespace-nowrap">
+              <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
               <span>Reading layout &amp; text...</span>
             </div>
           </div>
@@ -365,7 +365,7 @@ export function SourcePane({
         <button
           type="button"
           onClick={handleFit}
-          className="no-print absolute bottom-6 right-6 z-20 inline-flex items-center gap-1 rounded-md border border-[#E5E7EB] bg-white/95 shadow-sm px-2.5 py-1 text-[11px] font-medium text-[#4B5563] hover:text-[#111827]"
+          className="no-print absolute bottom-6 right-6 z-20 inline-flex items-center gap-1 rounded-md border border-white/[0.14] bg-[#0D0D0D]/90 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.5)] px-2.5 py-1 text-[11px] font-medium text-[#E4E4E7] hover:text-white hover:bg-[#171717] hover:border-white/[0.24] transition-all duration-150"
         >
           <Maximize2 className="w-3 h-3" />
           <span>Fit to pane</span>

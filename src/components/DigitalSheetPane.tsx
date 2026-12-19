@@ -68,12 +68,12 @@ const HOVER_TOOLBAR_BLOCK_CLASS = `sheet-block-toolbar ${HOVER_TOOLBAR_WRAPPER_B
 const HOVER_TOOLBAR_SUB_CLASS = `${HOVER_TOOLBAR_WRAPPER_BASE} z-30 group-hover/sub:visible group-hover/sub:opacity-100 group-hover/sub:pointer-events-auto group-focus-within/sub:visible group-focus-within/sub:opacity-100 group-focus-within/sub:pointer-events-auto`;
 
 const TOOLBAR_PILL_CLASS =
-  'flex w-max max-w-[calc(100vw-3rem)] sm:max-w-[calc(100vw-2rem)] flex-wrap sm:flex-nowrap justify-end items-center gap-0.5 rounded-lg border border-[#E5E7EB] bg-white/95 backdrop-blur-md px-1.5 py-0.5 shadow-[0_4px_12px_rgba(17,24,39,0.08),0_1px_2px_rgba(17,24,39,0.04)] ring-1 ring-black/[0.03]';
+  'flex w-max max-w-[calc(100vw-3rem)] sm:max-w-[calc(100vw-2rem)] flex-wrap sm:flex-nowrap justify-end items-center gap-0.5 rounded-lg border border-white/[0.14] bg-[#0D0D0D]/95 backdrop-blur-md px-1.5 py-0.5 text-[#E4E4E7] shadow-[0_10px_28px_rgba(0,0,0,0.38)] ring-1 ring-black/20';
 
-const TOOLBAR_DIVIDER_CLASS = 'mx-0.5 h-3.5 w-px shrink-0 bg-[#E5E7EB]/90';
+const TOOLBAR_DIVIDER_CLASS = 'mx-0.5 h-3.5 w-px shrink-0 bg-white/[0.14]';
 
 const TOOLBAR_ICON_BTN_CLASS =
-  'inline-flex h-5 w-5 items-center justify-center rounded-[5px] text-[#6B7280] transition-colors hover:bg-[#111827]/[0.06] hover:text-[#111827] disabled:opacity-30 disabled:pointer-events-none';
+  'inline-flex h-5 w-5 items-center justify-center rounded-[5px] text-[#A1A1AA] transition-colors duration-150 hover:bg-white/[0.1] hover:text-white disabled:opacity-30 disabled:pointer-events-none';
 
 function UnifiedToolbarBar({
   className,
@@ -406,10 +406,10 @@ export function DigitalSheetPane({
             onClick={() => onChangeAlign(alignVal)}
             aria-label={`Align ${alignVal}`}
             title={`Align ${alignVal}`}
-            className={`inline-flex h-5 w-5 items-center justify-center rounded-[5px] transition-colors ${
+            className={`inline-flex h-5 w-5 items-center justify-center rounded-[5px] transition-colors duration-150 ${
               active
-                ? 'bg-[#111827]/[0.08] text-[#111827] ring-1 ring-inset ring-[#111827]/10'
-                : 'text-[#6B7280] hover:bg-[#111827]/[0.06] hover:text-[#111827]'
+                ? 'bg-white/[0.16] text-white ring-1 ring-inset ring-white/15'
+                : 'text-[#A1A1AA] hover:bg-white/[0.1] hover:text-white'
             }`}
           >
             <Icon className="w-3 h-3" />
@@ -431,7 +431,7 @@ export function DigitalSheetPane({
         <Minus className="w-3 h-3" />
       </button>
       {spaceBefore > 0 && (
-        <span className="px-0.5 text-[10px] font-medium tabular-nums text-[#6B7280]">
+        <span className="px-0.5 text-[10px] font-medium tabular-nums text-[#A1A1AA]">
           {spaceBefore}
         </span>
       )}
@@ -452,7 +452,7 @@ export function DigitalSheetPane({
         onClick={onDelete}
         aria-label={deleteLabel}
         title={deleteLabel}
-        className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] text-[#6B7280] transition-colors hover:bg-rose-50 hover:text-rose-600"
+        className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] text-[#A1A1AA] transition-colors duration-150 hover:bg-rose-500/20 hover:text-rose-300"
       >
         {deleteIcon === 'x' ? <X className="w-3 h-3" /> : <Trash2 className="w-3 h-3" />}
       </button>
@@ -489,7 +489,7 @@ export function DigitalSheetPane({
           tabIndex={0}
           aria-label="Drag to reorder block"
           title="Drag to reorder"
-          className="inline-flex h-5 w-4 cursor-grab active:cursor-grabbing items-center justify-center rounded-[5px] text-[#6B7280] transition-colors hover:bg-[#111827]/[0.06] hover:text-[#111827]"
+          className="inline-flex h-5 w-4 cursor-grab active:cursor-grabbing items-center justify-center rounded-[5px] text-[#A1A1AA] transition-colors duration-150 hover:bg-white/[0.1] hover:text-white"
         >
           <GripVertical className="w-3 h-3" />
         </span>
@@ -536,7 +536,7 @@ export function DigitalSheetPane({
                 onClick={() => onAddBlock(block.id)}
                 aria-label="Add text block below"
                 title="Add text block below"
-                className="inline-flex h-5 items-center gap-0.5 rounded-[5px] px-1.5 text-[10.5px] font-medium text-[#6B7280] transition-colors hover:bg-[#111827]/[0.06] hover:text-[#111827]"
+                className="inline-flex h-5 items-center gap-0.5 rounded-[5px] px-1.5 text-[10.5px] font-medium text-[#A1A1AA] transition-colors duration-150 hover:bg-white/[0.1] hover:text-white"
               >
                 <Plus className="w-2.5 h-2.5" />
                 <span>Text</span>
@@ -1334,21 +1334,21 @@ export function DigitalSheetPane({
   return (
     <section
       aria-label="Rebuilt Digital Sheet"
-      className={`print-sheet-container flex-1 min-h-0 flex-col bg-[#F8F9FA] lg:h-full overflow-hidden print:block ${
+      className={`print-sheet-container flex-1 min-h-0 flex-col bg-[#050505] bg-[radial-gradient(ellipse_75%_40%_at_50%_0%,rgba(255,255,255,0.025),transparent)] lg:h-full overflow-hidden print:block ${
         mobileHidden ? 'hidden md:flex' : 'flex'
       }`}
     >
       {/* Pane Header */}
-      <div className="no-print h-10 shrink-0 border-b border-[#E5E7EB] bg-white px-3 sm:px-4 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6B7280] shrink-0">
+      <div className="no-print h-10 shrink-0 border-b border-white/[0.09] bg-[#080808] px-3 sm:px-4 flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#A1A1AA] shrink-0">
           Rebuilt Digital Sheet
         </span>
         {isReconstructing ? (
           <span
-            className="inline-flex items-center gap-1.5 text-[11.5px] text-[#6B7280] min-w-0 truncate"
+            className="inline-flex items-center gap-1.5 text-[11.5px] text-white min-w-0 truncate"
             aria-live="polite"
           >
-            <RefreshCw className="w-3 h-3 animate-spin text-[#6B7280] shrink-0" />
+            <RefreshCw className="w-3 h-3 animate-spin text-white shrink-0" />
             <span className="sm:hidden truncate">
               {retryNotice ? 'Retrying…' : document ? 'Re-extracting…' : 'Extracting…'}
             </span>
@@ -1361,165 +1361,169 @@ export function DigitalSheetPane({
             </span>
           </span>
         ) : document ? (
-          <span className="text-[11.5px] text-[#6B7280] truncate">
+          <span className="text-[11.5px] text-[#686868] truncate">
             <span className="sm:hidden">Tap text to edit</span>
             <span className="hidden sm:inline">Click any text to edit inline</span>
           </span>
         ) : (
-          <span className="text-[11.5px] text-[#9CA3AF] shrink-0">A4 Portrait</span>
+          <span className="text-[11.5px] text-[#686868] shrink-0">A4 Portrait</span>
         )}
       </div>
 
       {/* Scrollable Workspace Canvas */}
-      <div className="print-sheet-container flex-1 overflow-auto p-2.5 sm:p-6 lg:p-8 flex justify-center items-start">
-        <article className="print-a4-sheet w-full max-w-[794px] min-h-[520px] sm:min-h-[1123px] bg-white border border-[#E5E7EB] px-4 pt-9 pb-6 sm:px-14 sm:py-12 text-[#111827]">
-          {/* State 1: Initial Loading (no existing document yet) */}
-          {isReconstructing && !document && (
-            <div className="space-y-5">
-              {retryNotice && (
-                <div
-                  className="no-print flex items-center gap-2 rounded-md border border-[#E5E7EB] bg-[#F8F9FA] px-3.5 py-2 text-[12px] text-[#4B5563]"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#111827] shrink-0" />
-                  <span>{retryNotice}</span>
-                </div>
-              )}
-              <LoadingSkeleton />
-            </div>
-          )}
-
-          {/* Calm inline status banner when re-generating an existing sheet */}
-          {isReconstructing && document && (
-            <div
-              className="no-print mb-6 flex items-center justify-between gap-3 rounded-md border border-[#E5E7EB] bg-[#F8F9FA] px-3.5 py-2.5 text-[12px] text-[#4B5563]"
-              role="status"
-              aria-live="polite"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#111827] shrink-0" />
-                <span className="font-medium text-[#111827]">
-                  {retryNotice || 'Running another extraction pass…'}
-                </span>
-                {!retryNotice && (
-                  <span className="hidden sm:inline text-[#6B7280]">
-                    Previous sheet stays in Undo.
-                  </span>
-                )}
+      <div
+        className={`print-sheet-container flex-1 overflow-auto p-2.5 sm:p-6 lg:p-8 flex justify-center ${
+          !isReconstructing && !document ? 'items-center' : 'items-start'
+        }`}
+      >
+        {/* State 2: Error without an existing document */}
+        {!isReconstructing && error && !document ? (
+          <div className="no-print w-full max-w-lg rounded-xl border border-white/[0.12] bg-[#0D0D0D] bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.03),transparent_70%)] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.75)]">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-rose-400/20 bg-rose-500/10 text-rose-400">
+                <AlertCircle className="w-4 h-4" />
               </div>
-            </div>
-          )}
-
-          {/* State 2: Error without an existing document */}
-          {!isReconstructing && error && !document && (
-            <div className="no-print rounded-md border border-[#E5E7EB] bg-[#F8F9FA]/70 p-5">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="w-4 h-4 text-rose-600 mt-0.5 shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-[13.5px] font-semibold text-[#111827]">
-                    Could not reconstruct this paper
-                  </h3>
-                  <p className="mt-1 text-[12.5px] leading-relaxed text-[#4B5563]">
-                    {error}
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center gap-2">
-                    {hasImage && (
-                      <button
-                        type="button"
-                        onClick={onRetry}
-                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-[#111827] text-white hover:bg-[#1F2937] transition-colors text-[12px] font-medium"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>Retry</span>
-                      </button>
-                    )}
+              <div className="flex-1 min-w-0">
+                <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-white">
+                  Could not reconstruct this paper
+                </h3>
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#A1A1AA]">
+                  {error}
+                </p>
+                <div className="mt-5 flex flex-wrap items-center gap-2">
+                  {hasImage && (
                     <button
                       type="button"
-                      onClick={onOpenApiKeyModal}
-                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F8F9FA] transition-colors text-[12px] font-medium"
+                      onClick={onRetry}
+                      className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-white text-[#050505] hover:bg-[#E4E4E7] active:bg-[#D4D4D8] transition-all duration-150 text-[12px] font-medium"
                     >
-                      <KeyRound className="w-3.5 h-3.5 text-[#4B5563]" />
-                      <span>Use your own API key</span>
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Retry</span>
                     </button>
-                  </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onOpenApiKeyModal}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-white/[0.12] bg-[#111111] text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.2] hover:text-white transition-all duration-150 text-[12px] font-medium"
+                  >
+                    <KeyRound className="w-3.5 h-3.5 text-white/80" />
+                    <span>Use your own API key</span>
+                  </button>
                 </div>
               </div>
             </div>
-          )}
+          </div>
+        ) : !isReconstructing && !error && !document ? (
+          /* State 3: Minimal Dark Empty State */
+          <div className="no-print flex flex-col items-center justify-center text-center px-4 py-10 max-w-md">
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-white/[0.12] bg-[#111111] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+              <FileText className="w-4 h-4" />
+            </div>
+            <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-white">
+              Clean A4 sheet appears here
+            </h2>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[#A1A1AA]">
+              Upload a photo of a printed exam or worksheet. Every heading, question, sub-part,
+              and MCQ option becomes click-to-edit text ready for PDF export.
+            </p>
+            {!hasApiKey && (
+              <button
+                type="button"
+                onClick={onOpenApiKeyModal}
+                className="mt-5 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md border border-white/[0.12] bg-[#111111] text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.2] hover:text-white transition-all duration-150 text-[12px] font-medium"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+                <span>Add Gemini API Key to begin</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          /* White A4 Paper Preview inside #050505 Dark Workspace */
+          <article className="print-a4-sheet w-full max-w-[794px] min-h-[520px] sm:min-h-[1123px] bg-white border border-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.75),0_4px_20px_rgba(0,0,0,0.45)] rounded-[2px] px-4 pt-9 pb-6 sm:px-14 sm:py-12 text-[#111827]">
+            {/* State 1: Initial Loading (no existing document yet) */}
+            {isReconstructing && !document && (
+              <div className="space-y-5">
+                {retryNotice && (
+                  <div
+                    className="no-print flex items-center gap-2 rounded-md border border-[#E5E7EB] bg-[#F8F9FA] px-3.5 py-2 text-[12px] text-[#4B5563]"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#111827] shrink-0" />
+                    <span>{retryNotice}</span>
+                  </div>
+                )}
+                <LoadingSkeleton />
+              </div>
+            )}
 
-          {/* Error banner when re-generating failed (existing document is preserved below) */}
-          {!isReconstructing && error && document && (
-            <div
-              className="no-print mb-6 rounded-md border border-[#E5E7EB] bg-[#F8F9FA]/80 px-3.5 py-3"
-              role="alert"
-            >
-              <div className="flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-rose-600 mt-0.5 shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[12.5px] font-medium text-[#111827]">
-                    Re-generate failed — existing sheet preserved
-                  </p>
-                  <p className="mt-0.5 text-[12px] leading-relaxed text-[#4B5563]">
-                    {error}
-                  </p>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                    {hasImage && (
+            {/* Calm inline status banner when re-generating an existing sheet */}
+            {isReconstructing && document && (
+              <div
+                className="no-print mb-6 flex items-center justify-between gap-3 rounded-md border border-[#E5E7EB] bg-[#F8F9FA] px-3.5 py-2.5 text-[12px] text-[#4B5563]"
+                role="status"
+                aria-live="polite"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#111827] shrink-0" />
+                  <span className="font-medium text-[#111827]">
+                    {retryNotice || 'Running another extraction pass…'}
+                  </span>
+                  {!retryNotice && (
+                    <span className="hidden sm:inline text-[#6B7280]">
+                      Previous sheet stays in Undo.
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Error banner when re-generating failed (existing document is preserved below) */}
+            {!isReconstructing && error && document && (
+              <div
+                className="no-print mb-6 rounded-md border border-[#E5E7EB] bg-[#F8F9FA]/80 px-3.5 py-3"
+                role="alert"
+              >
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-rose-600 mt-0.5 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[12.5px] font-medium text-[#111827]">
+                      Re-generate failed — existing sheet preserved
+                    </p>
+                    <p className="mt-0.5 text-[12px] leading-relaxed text-[#4B5563]">
+                      {error}
+                    </p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      {hasImage && (
+                        <button
+                          type="button"
+                          onClick={onRetry}
+                          className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F8F9FA] transition-colors text-[11.5px] font-medium"
+                        >
+                          <RefreshCw className="w-3 h-3 text-[#4B5563]" />
+                          <span>Retry</span>
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={onRetry}
+                        onClick={onOpenApiKeyModal}
                         className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F8F9FA] transition-colors text-[11.5px] font-medium"
                       >
-                        <RefreshCw className="w-3 h-3 text-[#4B5563]" />
-                        <span>Retry</span>
+                        <KeyRound className="w-3 h-3 text-[#4B5563]" />
+                        <span>Use your own API key</span>
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={onOpenApiKeyModal}
-                      className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F8F9FA] transition-colors text-[11.5px] font-medium"
-                    >
-                      <KeyRound className="w-3 h-3 text-[#4B5563]" />
-                      <span>Use your own API key</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onDismissError}
-                      className="inline-flex items-center h-7 px-2 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-[#E5E7EB]/50 transition-colors text-[11.5px] font-medium"
-                    >
-                      Dismiss
-                    </button>
+                      <button
+                        type="button"
+                        onClick={onDismissError}
+                        className="inline-flex items-center h-7 px-2 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-[#E5E7EB]/50 transition-colors text-[11.5px] font-medium"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
-
-          {/* State 3: Empty */}
-          {!isReconstructing && !error && !document && (
-            <div className="no-print h-full min-h-[520px] flex flex-col items-center justify-center text-center px-4">
-              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F8F9FA] text-[#6B7280]">
-                <FileText className="w-4 h-4" />
-              </div>
-              <h2 className="text-[14px] font-semibold text-[#111827]">
-                Clean A4 sheet appears here
-              </h2>
-              <p className="mt-1.5 max-w-sm text-[12.5px] leading-relaxed text-[#6B7280]">
-                Upload a photo of a printed exam or worksheet. Every heading, question, sub-part,
-                and MCQ option becomes click-to-edit text ready for PDF export.
-              </p>
-              {!hasApiKey && (
-                <button
-                  type="button"
-                  onClick={onOpenApiKeyModal}
-                  className="mt-4 inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F8F9FA] text-[12px] font-medium"
-                >
-                  <KeyRound className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Add Gemini API Key to begin</span>
-                </button>
-              )}
-            </div>
-          )}
+            )}
 
           {/* State 4: Populated Digital Sheet (preserved even during re-generation or error) */}
           {document && (
@@ -1773,7 +1777,8 @@ export function DigitalSheetPane({
               )}
             </div>
           )}
-        </article>
+          </article>
+        )}
       </div>
     </section>
   );

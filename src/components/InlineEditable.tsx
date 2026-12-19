@@ -69,7 +69,7 @@ export function FormattingButtons({
   onFormat: (marker: FormatMarker) => void;
 }) {
   const btnClass =
-    'pointer-events-auto inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-[5px] px-1 text-[11px] text-[#4B5563] transition-colors hover:bg-[#111827]/[0.06] hover:text-[#111827]';
+    'pointer-events-auto inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-[5px] px-1 text-[11px] text-[#E4E4E7] transition-colors duration-150 hover:bg-white/[0.1] hover:text-white';
 
   return (
     <>
@@ -99,7 +99,7 @@ export function FormattingButtons({
         onClick={() => onFormat('__')}
         aria-label="Underline (Ctrl+U)"
         title="Underline (Ctrl+U)"
-        className={`${btnClass} underline decoration-[#6B7280] underline-offset-2`}
+        className={`${btnClass} underline decoration-[#A1A1AA] underline-offset-2`}
       >
         U
       </button>
@@ -759,7 +759,7 @@ export function InlineEditable({
       >
         {!hasUnifiedToolbar && (
           <div
-            className={`no-print inline-flex max-w-[calc(100vw-2.5rem)] items-center gap-0.5 rounded-lg border border-[#E5E7EB] bg-white/95 backdrop-blur-md px-1.5 py-1 shadow-[0_4px_12px_rgba(17,24,39,0.08),0_1px_2px_rgba(17,24,39,0.04)] ring-1 ring-black/[0.03] ${
+            className={`no-print inline-flex max-w-[calc(100vw-2.5rem)] items-center gap-0.5 rounded-lg border border-white/[0.14] bg-[#0D0D0D]/95 backdrop-blur-md px-1.5 py-1 shadow-[0_10px_28px_rgba(0,0,0,0.38)] ring-1 ring-black/20 ${
               isCompactInput
                 ? 'absolute bottom-full left-0 mb-1.5 z-30 whitespace-nowrap'
                 : 'mb-1.5'
@@ -894,7 +894,7 @@ export function InlineEditable({
               <span>{content}</span>
               <span
                 role="tooltip"
-                className="no-print pointer-events-none invisible opacity-0 group-hover/lc:visible group-hover/lc:opacity-100 transition-opacity absolute left-0 bottom-full mb-1.5 z-30 w-max max-w-[min(260px,calc(100vw-3rem))] rounded border border-[#E5E7EB] bg-[#111827] px-2 py-1 text-[11px] font-normal leading-snug text-white whitespace-normal"
+                className="no-print pointer-events-none invisible opacity-0 group-hover/lc:visible group-hover/lc:opacity-100 transition-opacity duration-150 absolute left-0 bottom-full mb-1.5 z-30 w-max max-w-[min(260px,calc(100vw-3rem))] rounded-md border border-white/[0.14] bg-[#0D0D0D]/95 backdrop-blur-md px-2.5 py-1 text-[11px] font-normal leading-snug text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] whitespace-normal"
               >
                 {item.reason}
               </span>

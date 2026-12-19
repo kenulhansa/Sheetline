@@ -122,26 +122,26 @@ export function CropModal({
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/25 p-2.5 sm:p-4"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2.5 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="crop-modal-title"
     >
       <div
-        className="w-full max-w-3xl rounded-lg border border-[#E5E7EB] bg-white overflow-hidden flex flex-col max-h-[90dvh] sm:max-h-[90vh]"
+        className="w-full max-w-3xl rounded-xl border border-white/[0.12] bg-[#0D0D0D] overflow-hidden flex flex-col max-h-[90dvh] sm:max-h-[90vh] shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between gap-3">
+        <div className="px-4 py-3 border-b border-white/[0.09] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h2
               id="crop-modal-title"
-              className="text-[14px] font-semibold text-[#111827]"
+              className="text-[14px] font-semibold tracking-[-0.01em] text-white"
             >
               Crop Diagram from Source
             </h2>
-            <p className="text-[12px] text-[#6B7280] truncate">
+            <p className="text-[12px] text-[#A1A1AA] truncate">
               {caption
                 ? `Drag over the figure for: ${caption}`
                 : 'Drag across the source paper to select the diagram or figure.'}
@@ -151,19 +151,19 @@ export function CropModal({
             type="button"
             onClick={onClose}
             aria-label="Close crop tool"
-            className="rounded-md p-1 text-[#6B7280] hover:bg-[#F8F9FA] hover:text-[#111827]"
+            className="rounded-md p-1 text-[#A1A1AA] hover:bg-white/[0.08] hover:text-white transition-colors duration-150"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Interactive Image Selection Area */}
-        <div className="flex-1 overflow-auto bg-[#F8F9FA] p-4 flex items-center justify-center">
+        <div className="flex-1 overflow-auto bg-[#050505] p-4 flex items-center justify-center">
           <div
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
-            className="relative inline-block select-none touch-none cursor-crosshair border border-[#E5E7EB] bg-white"
+            className="relative inline-block overflow-hidden select-none touch-none cursor-crosshair border border-white/[0.12] bg-white shadow-[0_12px_40px_rgba(0,0,0,0.65)]"
           >
             <img
               ref={imgRef}
@@ -181,17 +181,17 @@ export function CropModal({
                   width: `${selection.w * 100}%`,
                   height: `${selection.h * 100}%`,
                 }}
-                className="pointer-events-none absolute border-2 border-[#111827] bg-[#111827]/10"
+                className="pointer-events-none absolute border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"
               />
             )}
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-3 border-t border-[#E5E7EB] bg-white flex flex-wrap items-center justify-between gap-2">
-          <div className="text-[12px] text-[#6B7280]">
+        <div className="px-4 py-3 border-t border-white/[0.09] bg-[#0D0D0D] flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[12px] text-[#A1A1AA]">
             {cropError ? (
-              <span className="text-rose-700">{cropError}</span>
+              <span className="text-rose-400">{cropError}</span>
             ) : hasValidSelection ? (
               <span>Selection ready — click Attach Crop to insert into the sheet.</span>
             ) : (
@@ -204,7 +204,7 @@ export function CropModal({
               <button
                 type="button"
                 onClick={() => setSelection(null)}
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-[#E5E7EB] bg-white text-[12px] font-medium text-[#4B5563] hover:text-[#111827] hover:bg-[#F8F9FA]"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-white/[0.12] bg-[#111111] text-[12px] font-medium text-[#E4E4E7] hover:text-white hover:bg-[#171717] hover:border-white/[0.2] transition-all duration-150"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset</span>
@@ -213,7 +213,7 @@ export function CropModal({
             <button
               type="button"
               onClick={onClose}
-              className="h-8 px-3 rounded-md border border-[#E5E7EB] bg-white text-[12.5px] font-medium text-[#374151] hover:bg-[#F8F9FA]"
+              className="h-8 px-3 rounded-md border border-white/[0.12] bg-[#111111] text-[12.5px] font-medium text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.2] hover:text-white transition-all duration-150"
             >
               Cancel
             </button>
@@ -221,7 +221,7 @@ export function CropModal({
               type="button"
               disabled={!hasValidSelection}
               onClick={handleAttachCrop}
-              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#111827] text-white text-[12.5px] font-medium hover:bg-[#1F2937] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-white text-[#050505] text-[12.5px] font-medium hover:bg-[#E4E4E7] active:bg-[#D4D4D8] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
             >
               <Crop className="w-3.5 h-3.5" />
               <span>Attach Crop</span>

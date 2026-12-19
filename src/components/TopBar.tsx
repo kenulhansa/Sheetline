@@ -41,23 +41,23 @@ const STATUS_META: Record<
 > = {
   ready: {
     label: 'Ready',
-    dotClass: 'bg-emerald-600',
-    textClass: 'text-[#4B5563]',
+    dotClass: 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.45)]',
+    textClass: 'text-[#A1A1AA]',
   },
   reconstructing: {
     label: 'Reconstructing...',
-    dotClass: 'bg-[#111827] animate-pulse',
-    textClass: 'text-[#111827]',
+    dotClass: 'bg-white animate-pulse shadow-[0_0_8px_rgba(255,255,255,0.5)]',
+    textClass: 'text-white',
   },
   review_needed: {
     label: 'Review needed',
-    dotClass: 'bg-amber-500',
-    textClass: 'text-amber-800',
+    dotClass: 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.4)]',
+    textClass: 'text-amber-200',
   },
   error: {
     label: 'Error',
-    dotClass: 'bg-rose-500',
-    textClass: 'text-rose-700',
+    dotClass: 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.4)]',
+    textClass: 'text-rose-300',
   },
 };
 
@@ -107,7 +107,7 @@ export function TopBar({
   };
 
   return (
-    <header className="no-print shrink-0 border-b border-[#E5E7EB] bg-white px-3 sm:px-5 py-2 md:py-0 md:h-[52px] flex items-start md:items-center justify-between gap-2">
+    <header className="no-print shrink-0 border-b border-white/[0.09] bg-[#050505]/95 backdrop-blur-md px-3 sm:px-5 py-2 md:py-0 md:h-[52px] flex items-start md:items-center justify-between gap-2 shadow-[inset_0_-1px_0_rgba(255,255,255,0.03)]">
       {/* Left: Brand wordmark + subtle status */}
       <div className="flex items-center gap-2 sm:gap-3 h-8 shrink-0">
         <div className="flex items-center gap-2 shrink-0">
@@ -117,7 +117,7 @@ export function TopBar({
             viewBox="0 0 18 18"
             fill="none"
             aria-hidden="true"
-            className="text-[#111827]"
+            className="text-white"
           >
             <rect
               x="2.25"
@@ -156,7 +156,7 @@ export function TopBar({
               strokeLinecap="round"
             />
           </svg>
-          <span className="text-[15px] font-semibold tracking-[-0.02em] text-[#111827]">
+          <span className="text-[15px] font-semibold tracking-[-0.02em] text-white">
             Sheetline
           </span>
         </div>
@@ -167,7 +167,7 @@ export function TopBar({
           aria-label={statusMeta.label}
         />
 
-        <span className="hidden sm:block h-4 w-px bg-[#E5E7EB]" aria-hidden="true" />
+        <span className="hidden sm:block h-4 w-px bg-white/[0.12]" aria-hidden="true" />
 
         <div
           className="hidden sm:flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap"
@@ -195,20 +195,20 @@ export function TopBar({
             type="button"
             onClick={onJumpToNextReview}
             title="Jump to next low-confidence snippet"
-            className="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-md border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100/80 transition-colors text-[12px] font-medium shrink-0"
+            className="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-md border border-amber-400/25 bg-amber-400/10 text-amber-200 hover:bg-amber-400/15 hover:border-amber-400/35 transition-all duration-150 text-[12px] font-medium shrink-0"
           >
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-300 shrink-0" />
             <span>{lowConfidenceCount}</span>
             <span className="hidden lg:inline">to review</span>
           </button>
         )}
 
-        <div className="inline-flex items-center shrink-0">
+        <div className="inline-flex items-center shrink-0 rounded-md shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={status === 'reconstructing'}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-l-md bg-[#111827] text-white hover:bg-[#1F2937] disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-[12.5px] font-medium whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-l-md bg-white text-[#050505] hover:bg-[#E4E4E7] active:bg-[#D4D4D8] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 text-[12.5px] font-medium whitespace-nowrap"
           >
             <Upload className="w-3.5 h-3.5 shrink-0" />
             <span className="sm:hidden">Upload</span>
@@ -220,14 +220,14 @@ export function TopBar({
             disabled={status === 'reconstructing'}
             title="Capture photo with camera"
             aria-label="Capture photo with camera"
-            className="inline-flex items-center justify-center h-8 px-2 rounded-r-md border-l border-white/15 bg-[#111827] text-white hover:bg-[#1F2937] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center justify-center h-8 px-2 rounded-r-md border-l border-black/15 bg-white text-[#050505] hover:bg-[#E4E4E7] active:bg-[#D4D4D8] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150"
           >
             <Camera className="w-3.5 h-3.5" />
           </button>
         </div>
 
         <div
-          className="no-print inline-flex items-center rounded-md border border-[#E5E7EB] bg-white divide-x divide-[#E5E7EB] shrink-0"
+          className="no-print inline-flex items-center rounded-md border border-white/[0.09] bg-[#0D0D0D] divide-x divide-white/[0.09] shrink-0"
           role="group"
           aria-label="History"
         >
@@ -237,7 +237,7 @@ export function TopBar({
             disabled={!hasDocument || undoCount === 0}
             title={undoCount > 0 ? `Undo (${undoCount}) — Ctrl+Z` : 'Undo — Ctrl+Z'}
             aria-label="Undo"
-            className="inline-flex items-center justify-center h-[30px] w-8 rounded-l-[5px] text-[#4B5563] hover:text-[#111827] hover:bg-[#F8F9FA] disabled:text-[#9CA3AF] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-white transition-colors"
+            className="inline-flex items-center justify-center h-[30px] w-8 rounded-l-[5px] text-[#E4E4E7] hover:text-white hover:bg-[#171717] active:bg-[#1F1F1F] disabled:text-[#686868] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-all duration-150"
           >
             <Undo2 className="w-3.5 h-3.5 shrink-0" />
           </button>
@@ -251,7 +251,7 @@ export function TopBar({
                 : 'Redo — Ctrl+Shift+Z'
             }
             aria-label="Redo"
-            className="inline-flex items-center justify-center h-[30px] w-8 rounded-r-[5px] text-[#4B5563] hover:text-[#111827] hover:bg-[#F8F9FA] disabled:text-[#9CA3AF] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-white transition-colors"
+            className="inline-flex items-center justify-center h-[30px] w-8 rounded-r-[5px] text-[#E4E4E7] hover:text-white hover:bg-[#171717] active:bg-[#1F1F1F] disabled:text-[#686868] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-all duration-150"
           >
             <Redo2 className="w-3.5 h-3.5 shrink-0" />
           </button>
@@ -263,9 +263,9 @@ export function TopBar({
             onClick={onRegenerate}
             title="Run another extraction pass (previous sheet stays in Undo)"
             aria-label="Re-generate"
-            className="no-print inline-flex items-center gap-1.5 h-8 px-2 lg:px-3 rounded-md border border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F8F9FA] hover:border-[#D1D5DB] transition-colors text-[12.5px] font-medium whitespace-nowrap shrink-0"
+            className="no-print inline-flex items-center gap-1.5 h-8 px-2 lg:px-3 rounded-md border border-white/[0.09] bg-[#0D0D0D] text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.16] hover:text-white active:bg-[#1F1F1F] transition-all duration-150 text-[12.5px] font-medium whitespace-nowrap shrink-0"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
+            <RefreshCw className="w-3.5 h-3.5 text-white/85 shrink-0" />
             <span className="hidden lg:inline">Re-generate</span>
           </button>
         )}
@@ -276,16 +276,16 @@ export function TopBar({
           disabled={!hasDocument}
           title="Copy reconstructed text"
           aria-label="Copy Text"
-          className="inline-flex items-center gap-1.5 h-8 px-2 lg:px-3 rounded-md border border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F8F9FA] disabled:opacity-45 disabled:cursor-not-allowed transition-colors text-[12.5px] font-medium whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 h-8 px-2 lg:px-3 rounded-md border border-white/[0.09] bg-[#0D0D0D] text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.16] hover:text-white active:bg-[#1F1F1F] disabled:text-[#686868] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-[#0D0D0D] disabled:hover:border-white/[0.09] transition-all duration-150 text-[12.5px] font-medium whitespace-nowrap shrink-0"
         >
           {copied ? (
             <>
-              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span className="hidden lg:inline">Copied</span>
+              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="hidden lg:inline text-white">Copied</span>
             </>
           ) : (
             <>
-              <Copy className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
+              <Copy className="w-3.5 h-3.5 text-white/85 shrink-0" />
               <span className="hidden lg:inline">Copy Text</span>
             </>
           )}
@@ -297,9 +297,9 @@ export function TopBar({
           disabled={!hasDocument}
           title="Print or export PDF"
           aria-label="Export PDF"
-          className="inline-flex items-center gap-1.5 h-8 px-2 lg:px-3 rounded-md border border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F8F9FA] disabled:opacity-45 disabled:cursor-not-allowed transition-colors text-[12.5px] font-medium whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 h-8 px-2 lg:px-3 rounded-md border border-white/[0.09] bg-[#0D0D0D] text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.16] hover:text-white active:bg-[#1F1F1F] disabled:text-[#686868] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-[#0D0D0D] disabled:hover:border-white/[0.09] transition-all duration-150 text-[12.5px] font-medium whitespace-nowrap shrink-0"
         >
-          <Printer className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
+          <Printer className="w-3.5 h-3.5 text-white/85 shrink-0" />
           <span className="hidden lg:inline">Export PDF</span>
         </button>
 
@@ -314,12 +314,12 @@ export function TopBar({
                 : 'Configure Gemini API key'
           }
           aria-label="Gemini API key settings"
-          className="relative inline-flex items-center justify-center h-8 w-8 shrink-0 rounded-md border border-[#E5E7EB] bg-white text-[#4B5563] hover:text-[#111827] hover:bg-[#F8F9FA] transition-colors"
+          className="relative inline-flex items-center justify-center h-8 w-8 shrink-0 rounded-md border border-white/[0.09] bg-[#0D0D0D] text-white/85 hover:text-white hover:bg-[#171717] hover:border-white/[0.16] active:bg-[#1F1F1F] transition-all duration-150"
         >
           <KeyRound className="w-3.5 h-3.5" />
           <span
             className={`absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full ${
-              hasApiKey ? 'bg-emerald-600' : 'bg-amber-500'
+              hasApiKey ? 'bg-emerald-400' : 'bg-amber-400'
             }`}
           />
         </button>

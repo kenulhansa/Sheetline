@@ -210,30 +210,30 @@ export function CameraCaptureModal({
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/25 p-2.5 sm:p-4"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2.5 sm:p-4"
       onClick={handleClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="camera-modal-title"
     >
       <div
-        className="w-full max-w-2xl rounded-lg border border-[#E5E7EB] bg-white overflow-hidden flex flex-col max-h-[90dvh] sm:max-h-[90vh]"
+        className="w-full max-w-2xl rounded-xl border border-white/[0.12] bg-[#0D0D0D] overflow-hidden flex flex-col max-h-[90dvh] sm:max-h-[90vh] shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F8F9FA] text-[#111827] shrink-0">
+        <div className="px-4 py-3 border-b border-white/[0.09] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.1] bg-[#111111] text-white shrink-0">
               <Camera className="w-3.5 h-3.5" />
             </div>
             <div className="min-w-0">
               <h2
                 id="camera-modal-title"
-                className="text-[14px] font-semibold text-[#111827]"
+                className="text-[14px] font-semibold tracking-[-0.01em] text-white"
               >
                 Capture Paper Photo
               </h2>
-              <p className="text-[12px] text-[#6B7280] truncate">
+              <p className="text-[12px] text-[#A1A1AA] truncate">
                 Position the worksheet inside the frame and capture a clear shot.
               </p>
             </div>
@@ -242,7 +242,7 @@ export function CameraCaptureModal({
             type="button"
             onClick={handleClose}
             aria-label="Close camera"
-            className="rounded-md p-1 text-[#6B7280] hover:bg-[#F8F9FA] hover:text-[#111827]"
+            className="rounded-md p-1 text-[#A1A1AA] hover:bg-white/[0.08] hover:text-white transition-colors duration-150"
           >
             <X className="w-4 h-4" />
           </button>
@@ -259,7 +259,7 @@ export function CameraCaptureModal({
         />
 
         {/* Preview or Fallback Body */}
-        <div className="relative flex-1 bg-[#F8F9FA] p-4 flex items-center justify-center min-h-[280px] overflow-hidden">
+        <div className="relative flex-1 bg-[#050505] p-4 flex items-center justify-center min-h-[280px] overflow-hidden">
           {status !== 'fallback' ? (
             <div className="relative w-full flex items-center justify-center">
               <video
@@ -269,7 +269,7 @@ export function CameraCaptureModal({
                 muted
                 onLoadedMetadata={() => setIsVideoReady(true)}
                 onCanPlay={() => setIsVideoReady(true)}
-                className={`max-h-[58vh] w-full rounded-md border border-[#E5E7EB] bg-[#111827] object-contain transition-opacity duration-150 ${
+                className={`max-h-[58vh] w-full rounded-md border border-white/[0.12] bg-black object-contain transition-opacity duration-150 ${
                   status === 'streaming' && isVideoReady
                     ? 'opacity-100'
                     : 'opacity-0'
@@ -277,32 +277,32 @@ export function CameraCaptureModal({
               />
 
               {(status === 'requesting' || !isVideoReady) && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-md border border-[#E5E7EB] bg-white px-4 text-center">
-                  <span className="h-2 w-2 rounded-full bg-[#111827] animate-pulse" />
-                  <p className="text-[12.5px] font-medium text-[#111827]">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-md border border-white/[0.12] bg-[#0D0D0D] px-4 text-center">
+                  <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+                  <p className="text-[12.5px] font-medium text-white">
                     Requesting camera access…
                   </p>
-                  <p className="text-[11.5px] text-[#6B7280]">
+                  <p className="text-[11.5px] text-[#A1A1AA]">
                     Allow access in your browser prompt if asked.
                   </p>
                 </div>
               )}
             </div>
           ) : (
-            <div className="w-full max-w-md rounded-md border border-[#E5E7EB] bg-white p-6 text-center">
-              <div className="mx-auto mb-3 flex h-9 w-9 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F8F9FA] text-[#4B5563]">
+            <div className="w-full max-w-md rounded-xl border border-white/[0.12] bg-[#0D0D0D] bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.035),transparent_70%)] p-6 text-center">
+              <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.1] bg-[#111111] text-white">
                 <Camera className="w-4 h-4" />
               </div>
-              <p className="text-[13px] font-medium text-[#111827]">
+              <p className="text-[13.5px] font-medium text-white">
                 Camera unavailable
               </p>
-              <p className="mt-1 text-[12px] leading-relaxed text-[#6B7280]">
+              <p className="mt-1 text-[12.5px] leading-relaxed text-[#A1A1AA]">
                 {errorMessage}
               </p>
               <button
                 type="button"
                 onClick={() => fallbackInputRef.current?.click()}
-                className="mt-4 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#111827] text-white hover:bg-[#1F2937] transition-colors text-[12px] font-medium"
+                className="mt-4 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-white text-[#050505] hover:bg-[#E4E4E7] active:bg-[#D4D4D8] transition-all duration-150 text-[12px] font-medium"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Choose Image File</span>
@@ -312,11 +312,11 @@ export function CameraCaptureModal({
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-3 border-t border-[#E5E7EB] bg-white flex items-center justify-between gap-2">
+        <div className="px-4 py-3 border-t border-white/[0.09] bg-[#0D0D0D] flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => fallbackInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-[#E5E7EB] bg-white text-[12px] font-medium text-[#4B5563] hover:bg-[#F8F9FA] hover:text-[#111827] transition-colors"
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-white/[0.12] bg-[#111111] text-[12px] font-medium text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.2] hover:text-white transition-all duration-150"
           >
             <Upload className="w-3.5 h-3.5" />
             <span>Choose File</span>
@@ -326,7 +326,7 @@ export function CameraCaptureModal({
             <button
               type="button"
               onClick={handleClose}
-              className="h-8 px-3 rounded-md border border-[#E5E7EB] bg-white text-[12px] font-medium text-[#374151] hover:bg-[#F8F9FA] transition-colors"
+              className="h-8 px-3 rounded-md border border-white/[0.12] bg-[#111111] text-[12px] font-medium text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.2] hover:text-white transition-all duration-150"
             >
               Cancel
             </button>
@@ -335,7 +335,7 @@ export function CameraCaptureModal({
                 type="button"
                 onClick={handleCaptureFrame}
                 disabled={status !== 'streaming' || !isVideoReady || isCapturing}
-                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#111827] text-white hover:bg-[#1F2937] disabled:opacity-45 disabled:cursor-not-allowed transition-colors text-[12px] font-medium"
+                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-white text-[#050505] hover:bg-[#E4E4E7] active:bg-[#D4D4D8] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 text-[12px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
               >
                 <Camera className="w-3.5 h-3.5" />
                 <span>{isCapturing ? 'Capturing…' : 'Capture Photo'}</span>

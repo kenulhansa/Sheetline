@@ -589,7 +589,7 @@ export function App() {
         : 'ready';
 
   return (
-    <div className="h-[100dvh] md:h-auto md:min-h-screen lg:h-screen flex flex-col bg-[#F8F9FA] text-[#111827] overflow-hidden md:overflow-visible lg:overflow-hidden">
+    <div className="h-[100dvh] md:h-auto md:min-h-screen lg:h-screen flex flex-col bg-[#050505] text-white overflow-hidden md:overflow-visible lg:overflow-hidden selection:bg-white/20 selection:text-white">
       <TopBar
         status={status}
         lowConfidenceCount={lowConfidenceCount}
@@ -612,27 +612,27 @@ export function App() {
       />
 
       {/* Mobile (< 768px) Segmented Pane Toggle */}
-      <div className="no-print md:hidden shrink-0 border-b border-[#E5E7EB] bg-white px-3 py-1.5">
+      <div className="no-print md:hidden shrink-0 border-b border-white/[0.09] bg-[#080808] px-3 py-1.5">
         <div
           role="tablist"
           aria-label="Workspace view"
-          className="grid grid-cols-2 rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] p-0.5"
+          className="grid grid-cols-2 rounded-lg border border-white/[0.09] bg-[#050505] p-0.5"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeMobilePane === 'source'}
             onClick={() => setActiveMobilePane('source')}
-            className={`flex items-center justify-center gap-1.5 h-8 rounded-md text-[12.5px] font-medium transition-colors ${
+            className={`flex items-center justify-center gap-1.5 h-8 rounded-md text-[12.5px] font-medium transition-all duration-150 ${
               activeMobilePane === 'source'
-                ? 'bg-white text-[#111827] shadow-sm ring-1 ring-black/[0.04]'
-                : 'text-[#6B7280] hover:text-[#111827]'
+                ? 'bg-[#171717] text-white border border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                : 'text-[#A1A1AA] hover:text-white border border-transparent'
             }`}
           >
             <span>Source Paper</span>
             {sourceFile && (
               <span
-                className="h-1.5 w-1.5 rounded-full bg-emerald-600 shrink-0"
+                className="h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0"
                 aria-hidden="true"
               />
             )}
@@ -642,25 +642,25 @@ export function App() {
             role="tab"
             aria-selected={activeMobilePane === 'sheet'}
             onClick={() => setActiveMobilePane('sheet')}
-            className={`flex items-center justify-center gap-1.5 h-8 rounded-md text-[12.5px] font-medium transition-colors ${
+            className={`flex items-center justify-center gap-1.5 h-8 rounded-md text-[12.5px] font-medium transition-all duration-150 ${
               activeMobilePane === 'sheet'
-                ? 'bg-white text-[#111827] shadow-sm ring-1 ring-black/[0.04]'
-                : 'text-[#6B7280] hover:text-[#111827]'
+                ? 'bg-[#171717] text-white border border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                : 'text-[#A1A1AA] hover:text-white border border-transparent'
             }`}
           >
             <span>Digital Sheet</span>
             {isReconstructing ? (
               <span
-                className="h-1.5 w-1.5 rounded-full bg-[#111827] animate-pulse shrink-0"
+                className="h-1.5 w-1.5 rounded-full bg-white animate-pulse shrink-0"
                 aria-hidden="true"
               />
             ) : lowConfidenceCount > 0 ? (
-              <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold tabular-nums">
+              <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full border border-amber-400/25 bg-amber-400/15 text-amber-200 text-[10px] font-semibold tabular-nums">
                 {lowConfidenceCount}
               </span>
             ) : paperDoc ? (
               <span
-                className="h-1.5 w-1.5 rounded-full bg-emerald-600 shrink-0"
+                className="h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0"
                 aria-hidden="true"
               />
             ) : null}
