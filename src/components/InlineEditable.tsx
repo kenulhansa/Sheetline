@@ -759,10 +759,10 @@ export function InlineEditable({
       >
         {!hasUnifiedToolbar && (
           <div
-            className={`no-print inline-flex max-w-[calc(100vw-2.5rem)] items-center gap-0.5 rounded-lg border border-white/[0.14] bg-[#0D0D0D]/95 backdrop-blur-md px-1.5 py-1 shadow-[0_10px_28px_rgba(0,0,0,0.38)] ring-1 ring-black/20 ${
+            className={`no-print inline-flex max-w-[calc(100vw-2.5rem)] items-center gap-0.5 rounded-lg border border-white/[0.16] bg-[#111111] px-1.5 py-1 shadow-[0_10px_28px_rgba(0,0,0,0.42)] ring-1 ring-black/25 ${
               isCompactInput
-                ? 'absolute bottom-full left-0 mb-2.5 z-30 whitespace-nowrap'
-                : 'mb-2.5'
+                ? 'absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 whitespace-nowrap'
+                : 'mb-2'
             }`}
             onMouseDown={(e) => e.preventDefault()}
           >

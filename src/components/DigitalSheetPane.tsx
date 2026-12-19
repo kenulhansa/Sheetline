@@ -68,14 +68,14 @@ type RenderBlockEntry =
   | { kind: 'question_with_diagrams'; question: SheetBlock; diagrams: SheetBlock[] };
 
 const HOVER_TOOLBAR_WRAPPER_BASE =
-  'no-print pointer-events-none invisible opacity-0 absolute right-0 z-20 transition-opacity duration-150';
+  'no-print pointer-events-none invisible opacity-0 absolute left-0 z-20 transition-opacity duration-150';
 
 const HOVER_TOOLBAR_BLOCK_CLASS = `sheet-block-toolbar ${HOVER_TOOLBAR_WRAPPER_BASE} group-hover/block:visible group-hover/block:opacity-100 group-hover/block:pointer-events-auto group-focus-within/block:visible group-focus-within/block:opacity-100 group-focus-within/block:pointer-events-auto`;
 
 const HOVER_TOOLBAR_SUB_CLASS = `${HOVER_TOOLBAR_WRAPPER_BASE} z-30 group-hover/sub:visible group-hover/sub:opacity-100 group-hover/sub:pointer-events-auto group-focus-within/sub:visible group-focus-within/sub:opacity-100 group-focus-within/sub:pointer-events-auto`;
 
 const TOOLBAR_PILL_CLASS =
-  'flex w-max max-w-[calc(100vw-3rem)] sm:max-w-[calc(100vw-2rem)] flex-wrap sm:flex-nowrap justify-end items-center gap-0.5 rounded-lg border border-white/[0.14] bg-[#0D0D0D]/95 backdrop-blur-md px-1.5 py-0.5 text-[#E4E4E7] shadow-[0_10px_28px_rgba(0,0,0,0.38)] ring-1 ring-black/20';
+  'flex w-max max-w-[calc(100vw-3rem)] sm:max-w-[calc(100vw-2rem)] flex-wrap sm:flex-nowrap justify-center items-center gap-0.5 rounded-lg border border-white/[0.16] bg-[#111111] px-1.5 py-0.5 text-[#E4E4E7] shadow-[0_10px_28px_rgba(0,0,0,0.42)] ring-1 ring-black/25';
 
 const TOOLBAR_DIVIDER_CLASS = 'mx-0.5 h-3.5 w-px shrink-0 bg-white/[0.14]';
 
@@ -110,36 +110,24 @@ function UnifiedToolbarBar({
       ? scrollEl.getBoundingClientRect()
       : { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight };
 
-    const safeTop = Math.max(bounds.top, 0) + 10;
-    const safeBottom = Math.min(bounds.bottom, window.innerHeight) - 10;
-    const safeLeft = Math.max(bounds.left, 0) + 10;
-    const safeRight = Math.min(bounds.right, window.innerWidth) - 10;
+    const gap = 8;
+    const safeTop = Math.max(bounds.top, 0) + 6;
+    const safeBottom = Math.min(bounds.bottom, window.innerHeight) - 6;
+    const safeLeft = Math.max(bounds.left, 0) + 8;
+    const safeRight = Math.min(bounds.right, window.innerWidth) - 8;
 
-    // Avoid overlapping the sheet's top paper title header when editing blocks directly below it.
-    const sheetEl = parent.closest('.print-a4-sheet');
-    const titleEl = sheetEl?.querySelector<HTMLElement>('[data-sheet-title]');
-    let minAllowedTop = safeTop;
-    if (titleEl && titleEl !== parent && !titleEl.contains(parent)) {
-      const titleRect = titleEl.getBoundingClientRect();
-      if (titleRect.bottom <= parentRect.top) {
-        minAllowedTop = Math.max(minAllowedTop, titleRect.bottom + 10);
-      }
-    }
-
-    const neededHeight = pillRect.height + 10;
-    const spaceAbove = parentRect.top - minAllowedTop;
+    // Anchor directly above the active block unless doing so would clip above the visible viewport/container.
+    const spaceAbove = parentRect.top - safeTop;
     const spaceBelow = safeBottom - parentRect.bottom;
-    const placeBelow = spaceAbove < neededHeight && spaceBelow >= neededHeight;
+    const placeBelow = spaceAbove < pillRect.height + gap && spaceBelow >= pillRect.height + gap;
 
-    // Default anchor is right-0 against parentRect.right; clamp horizontally inside container/viewport.
-    const naturalRight = parentRect.right;
-    const naturalLeft = naturalRight - pillRect.width;
-    let offsetX = 0;
-    if (naturalLeft < safeLeft) {
-      offsetX = Math.min(safeLeft - naturalLeft, Math.max(0, safeRight - naturalRight));
-    } else if (naturalRight > safeRight) {
-      offsetX = safeRight - naturalRight;
-    }
+    // Center horizontally relative to the block and clamp inside the visible sheet/viewport bounds.
+    const idealLeft = parentRect.left + (parentRect.width - pillRect.width) / 2;
+    const clampedLeft = Math.max(
+      safeLeft,
+      Math.min(idealLeft, safeRight - pillRect.width)
+    );
+    const offsetX = clampedLeft - parentRect.left;
 
     setPlacement((prev) =>
       prev.placeBelow === placeBelow && Math.abs(prev.offsetX - offsetX) < 0.5
@@ -152,17 +140,20 @@ function UnifiedToolbarBar({
     const parent = wrapperRef.current?.parentElement;
     if (!parent) return;
 
+    const scrollEl = parent.closest('.print-sheet-canvas');
     const handleTrigger = () => {
       window.requestAnimationFrame(updatePosition);
     };
 
     parent.addEventListener('mouseenter', handleTrigger);
     parent.addEventListener('focusin', handleTrigger);
+    scrollEl?.addEventListener('scroll', handleTrigger, { passive: true });
     window.addEventListener('resize', handleTrigger);
 
     return () => {
       parent.removeEventListener('mouseenter', handleTrigger);
       parent.removeEventListener('focusin', handleTrigger);
+      scrollEl?.removeEventListener('scroll', handleTrigger);
       window.removeEventListener('resize', handleTrigger);
     };
   }, [updatePosition]);
@@ -175,7 +166,7 @@ function UnifiedToolbarBar({
     <div
       ref={wrapperRef}
       className={`${className} ${
-        placement.placeBelow ? 'top-full pt-2.5' : 'bottom-full pb-2.5'
+        placement.placeBelow ? 'top-full pt-2' : 'bottom-full pb-2'
       }`}
     >
       <div
@@ -1569,11 +1560,11 @@ export function DigitalSheetPane({
                   role="status"
                   aria-live="polite"
                 >
-                  <div className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-[#0D0D0D]/92 px-3.5 py-1.5 text-[12px] font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.16] bg-[#111111] px-3.5 py-1.5 text-[12px] font-medium text-white shadow-[0_12px_32px_rgba(0,0,0,0.38)]">
                     <RefreshCw className="w-3.5 h-3.5 animate-spin text-white shrink-0" />
                     <span>{retryNotice || 'Running another extraction pass…'}</span>
                     {!retryNotice && (
-                      <span className="hidden sm:inline text-[#A1A1AA] font-normal">
+                      <span className="hidden sm:inline text-[#D4D4D8] font-normal">
                         · Previous sheet stays in Undo
                       </span>
                     )}
