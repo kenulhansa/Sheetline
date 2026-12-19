@@ -5,15 +5,16 @@ import {
   Check,
   Copy,
   Lightbulb,
+  Loader2,
+  RefreshCw,
   Sparkles,
   X,
 } from 'lucide-react';
+import type { AIFeatureAction } from '../services/aiFeatures';
 import { DAILY_FREE_CREDITS } from '../utils/credits';
 
-type AIActionId = 'explain' | 'notes' | 'mistakes';
-
 interface AIActionCard {
-  id: AIActionId;
+  id: AIFeatureAction;
   title: string;
   description: string;
   icon: typeof Lightbulb;
@@ -21,19 +22,19 @@ interface AIActionCard {
 
 const AI_ACTIONS: AIActionCard[] = [
   {
-    id: 'explain',
+    id: 'explain_solve',
     title: 'Explain & Solve',
     description: 'Short answers & step-by-step reasoning for MCQs/questions.',
     icon: Lightbulb,
   },
   {
-    id: 'notes',
+    id: 'revision_notes',
     title: 'Key Revision Notes',
     description: 'Essential formulas, definitions, and core concepts.',
     icon: BookOpen,
   },
   {
-    id: 'mistakes',
+    id: 'mistake_check',
     title: 'Mistake Check',
     description: 'Common traps, unit pitfalls, and marking tips.',
     icon: AlertCircle,
@@ -45,6 +46,13 @@ interface AIDrawerProps {
   isByokActive: boolean;
   remainingCredits: number;
   hasDocument: boolean;
+  selectedAction: AIFeatureAction | null;
+  outputText: string;
+  isLoading: boolean;
+  retryNotice: string | null;
+  error: string | null;
+  onRunAction: (action: AIFeatureAction) => void;
+  onOpenApiKeyModal: () => void;
   onClose: () => void;
 }
 
@@ -53,17 +61,20 @@ export function AIDrawer({
   isByokActive,
   remainingCredits,
   hasDocument,
+  selectedAction,
+  outputText,
+  isLoading,
+  retryNotice,
+  error,
+  onRunAction,
+  onOpenApiKeyModal,
   onClose,
 }: AIDrawerProps) {
-  const [selectedAction, setSelectedAction] = useState<AIActionId | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (!hasDocument) {
-      setSelectedAction(null);
-      setCopied(false);
-    }
-  }, [hasDocument]);
+    setCopied(false);
+  }, [outputText, selectedAction]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -77,14 +88,15 @@ export function AIDrawer({
   }, [isOpen, onClose]);
 
   const activeCard = AI_ACTIONS.find((item) => item.id === selectedAction) ?? null;
-  const previewText = activeCard
-    ? `${activeCard.title}\nReady to connect in Step 3.\n\n${activeCard.description}`
-    : '';
+  const canCopy = Boolean(outputText) && !isLoading;
+  const showSettingsHint = Boolean(
+    error && /(api key|404|429|503|settings)/i.test(error)
+  );
 
-  const handleCopyPreview = async () => {
-    if (!previewText) return;
+  const handleCopyOutput = async () => {
+    if (!canCopy) return;
     try {
-      await navigator.clipboard.writeText(previewText);
+      await navigator.clipboard.writeText(outputText);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -165,20 +177,21 @@ export function AIDrawer({
             {AI_ACTIONS.map((action) => {
               const Icon = action.icon;
               const isSelected = selectedAction === action.id;
+              const isCardRunning = isLoading && isSelected;
+              const isDisabled = isLoading || !hasDocument;
+
               return (
                 <button
                   key={action.id}
                   type="button"
                   tabIndex={isOpen ? 0 : -1}
-                  onClick={() => {
-                    setSelectedAction(action.id);
-                    setCopied(false);
-                  }}
-                  className={`w-full text-left rounded-lg border p-3 transition-all duration-150 flex items-start gap-2.5 ${
+                  disabled={isDisabled}
+                  onClick={() => onRunAction(action.id)}
+                  className={`w-full text-left rounded-lg border p-3 transition-all duration-150 flex items-start gap-2.5 disabled:cursor-not-allowed ${
                     isSelected
                       ? 'border-white/[0.24] bg-[#171717]'
                       : 'border-white/[0.08] bg-[#121212] hover:bg-[#161616] hover:border-white/[0.16]'
-                  }`}
+                  } ${isDisabled && !isCardRunning ? 'opacity-55 hover:bg-[#121212] hover:border-white/[0.08]' : ''}`}
                 >
                   <div
                     className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors duration-150 ${
@@ -187,11 +200,22 @@ export function AIDrawer({
                         : 'border-white/[0.08] bg-[#0D0D0D] text-[#A1A1AA]'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    {isCardRunning ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                    ) : (
+                      <Icon className="w-3.5 h-3.5" />
+                    )}
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-[12.5px] font-medium text-white leading-tight">
-                      {action.title}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12.5px] font-medium text-white leading-tight">
+                        {action.title}
+                      </span>
+                      {isCardRunning && (
+                        <span className="text-[10.5px] text-[#A1A1AA]">
+                          Running…
+                        </span>
+                      )}
                     </div>
                     <p className="mt-1 text-[11.5px] leading-snug text-[#A1A1AA]">
                       {action.description}
@@ -203,33 +227,71 @@ export function AIDrawer({
           </div>
 
           {/* Output preview area */}
-          <div className="flex-1 min-h-[160px] flex flex-col rounded-lg border border-white/[0.08] bg-[#080808]">
+          <div className="flex-1 min-h-[180px] flex flex-col rounded-lg border border-white/[0.08] bg-[#080808]">
             <div className="shrink-0 flex items-center justify-between px-3 py-2 border-b border-white/[0.07]">
               <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
-                Output Preview
+                Output
               </span>
               {activeCard && (
-                <span className="text-[11px] text-[#A1A1AA]">
+                <span className="text-[11px] text-[#A1A1AA] truncate">
                   {activeCard.title}
                 </span>
               )}
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto p-3">
-              {activeCard ? (
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.1] bg-[#121212] px-2 py-1 text-[11.5px] font-medium text-[#E4E4E7]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-white/70" />
-                    <span>Ready to connect in Step 3</span>
-                  </div>
-                  <p className="text-[12px] leading-relaxed text-[#A1A1AA]">
-                    {activeCard.description}
+              {isLoading ? (
+                <div className="h-full flex flex-col items-center justify-center text-center px-3 gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-white/80" />
+                  <p className="text-[12px] font-medium text-[#E4E4E7]">
+                    {retryNotice ?? `Generating ${activeCard?.title ?? 'response'}…`}
                   </p>
+                  <p className="text-[11px] text-[#71717A]">
+                    Using reconstructed sheet text only
+                  </p>
+                </div>
+              ) : error ? (
+                <div className="space-y-2.5">
+                  <div
+                    role="alert"
+                    className="rounded-md border border-rose-400/25 bg-rose-500/10 p-2.5 text-[12px] leading-relaxed text-rose-200"
+                  >
+                    {error}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {selectedAction && hasDocument && (
+                      <button
+                        type="button"
+                        tabIndex={isOpen ? 0 : -1}
+                        onClick={() => onRunAction(selectedAction)}
+                        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-white/[0.1] bg-[#121212] text-[11.5px] font-medium text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.18] hover:text-white transition-all duration-150"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>Retry</span>
+                      </button>
+                    )}
+                    {showSettingsHint && (
+                      <button
+                        type="button"
+                        tabIndex={isOpen ? 0 : -1}
+                        onClick={onOpenApiKeyModal}
+                        className="inline-flex items-center h-7 px-2.5 rounded-md border border-white/[0.1] bg-[#121212] text-[11.5px] font-medium text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.18] hover:text-white transition-all duration-150"
+                      >
+                        API Settings
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : outputText ? (
+                <div className="whitespace-pre-wrap break-words text-[12.5px] leading-[1.65] text-[#E4E4E7] select-text">
+                  {outputText}
                 </div>
               ) : (
                 <div className="h-full flex items-center justify-center text-center px-4">
                   <p className="text-[12px] leading-relaxed text-[#686868]">
-                    Select an action above to preview AI output for this sheet.
+                    {hasDocument
+                      ? 'Choose an action above to analyze this reconstructed sheet.'
+                      : 'Reconstruct a paper first to enable Sheetline AI actions.'}
                   </p>
                 </div>
               )}
@@ -240,14 +302,16 @@ export function AIDrawer({
         {/* Footer with Copy button */}
         <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-t border-white/[0.09] bg-[#0D0D0D]">
           <span className="text-[11px] text-[#71717A] truncate">
-            {hasDocument ? '1 credit per AI run (0 on BYOK)' : 'Waiting for reconstructed sheet'}
+            {isByokActive
+              ? 'Using your BYOK key'
+              : '1 credit per run'}
           </span>
 
           <button
             type="button"
             tabIndex={isOpen ? 0 : -1}
-            onClick={handleCopyPreview}
-            disabled={!previewText}
+            onClick={handleCopyOutput}
+            disabled={!canCopy}
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-white/[0.09] bg-[#121212] text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.16] hover:text-white active:bg-[#1F1F1F] disabled:text-[#686868] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#121212] disabled:hover:border-white/[0.09] transition-all duration-150 text-[12px] font-medium shrink-0"
           >
             {copied ? (

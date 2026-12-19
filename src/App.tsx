@@ -8,6 +8,10 @@ import { DiscardConfirmModal } from './components/DiscardConfirmModal';
 import { SourcePane } from './components/SourcePane';
 import { TopBar } from './components/TopBar';
 import {
+  type AIFeatureAction,
+  runSheetAIFeature,
+} from './services/aiFeatures';
+import {
   autoCropDiagramsFromFile,
   clearApiKey,
   clearModel,
@@ -65,8 +69,14 @@ export function App() {
   const [isReconstructing, setIsReconstructing] = useState(false);
   const [retryNotice, setRetryNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [aiSelectedAction, setAiSelectedAction] = useState<AIFeatureAction | null>(null);
+  const [aiOutput, setAiOutput] = useState('');
+  const [isAILoading, setIsAILoading] = useState(false);
+  const [aiRetryNotice, setAiRetryNotice] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  const aiAbortRef = useRef<AbortController | null>(null);
   const reviewCycleRef = useRef(0);
   const guardPushedRef = useRef(false);
   const ignoreNextPopRef = useRef(false);
@@ -85,9 +95,15 @@ export function App() {
 
   const resetToStartWorkspace = useCallback(() => {
     abortRef.current?.abort();
+    aiAbortRef.current?.abort();
     setIsReconstructing(false);
     setRetryNotice(null);
     setError(null);
+    setAiSelectedAction(null);
+    setAiOutput('');
+    setIsAILoading(false);
+    setAiRetryNotice(null);
+    setAiError(null);
     setSourceFile(null);
     setImageUrl(null);
     setDocState({ doc: null, past: [], future: [] });
@@ -175,6 +191,7 @@ export function App() {
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      aiAbortRef.current?.abort();
     };
   }, []);
 
@@ -286,6 +303,13 @@ export function App() {
         return;
       }
 
+      aiAbortRef.current?.abort();
+      setAiSelectedAction(null);
+      setAiOutput('');
+      setIsAILoading(false);
+      setAiRetryNotice(null);
+      setAiError(null);
+
       setImageUrl(URL.createObjectURL(file));
       setSourceFile(file);
       setDocState({ doc: null, past: [], future: [] });
@@ -310,6 +334,9 @@ export function App() {
     const nextEffectiveModel = updatedStoredModel || envModel || DEFAULT_GEMINI_MODEL;
 
     const isCustomKey = Boolean(updatedStoredKey);
+    if (isCustomKey) {
+      setAiError(null);
+    }
     if (!isCustomKey && !hasRemainingCredits(false)) {
       setRemainingCredits(getRemainingCredits());
       return;
@@ -357,6 +384,72 @@ export function App() {
     effectiveModel,
     runReconstruction,
   ]);
+
+  const handleRunAIAction = useCallback(
+    async (action: AIFeatureAction) => {
+      if (!paperDoc || isReconstructing || isAILoading) return;
+
+      if (!effectiveApiKey.trim()) {
+        setAiSelectedAction(action);
+        setAiError('Gemini API key is missing. Add your key in Settings to continue.');
+        setIsApiModalOpen(true);
+        return;
+      }
+
+      const isCustomKey = getApiKeySource() === 'byok';
+      if (!hasRemainingCredits(isCustomKey)) {
+        setRemainingCredits(getRemainingCredits());
+        setAiSelectedAction(action);
+        setAiError(getCreditLimitMessage());
+        setIsApiModalOpen(true);
+        return;
+      }
+
+      aiAbortRef.current?.abort();
+      const controller = new AbortController();
+      aiAbortRef.current = controller;
+
+      setAiSelectedAction(action);
+      setIsAILoading(true);
+      setAiRetryNotice(null);
+      setAiError(null);
+      setAiOutput('');
+
+      try {
+        const result = await runSheetAIFeature(action, paperDoc, {
+          apiKey: effectiveApiKey,
+          model: effectiveModel,
+          signal: controller.signal,
+          onRetryStatus: ({ attempt, maxRetries }) => {
+            if (!controller.signal.aborted) {
+              setAiRetryNotice(
+                `High demand — retrying automatically (${attempt}/${maxRetries})…`
+              );
+            }
+          },
+        });
+        if (!controller.signal.aborted) {
+          consumeCredit(isCustomKey);
+          setRemainingCredits(getRemainingCredits());
+          setAiOutput(result);
+          setAiRetryNotice(null);
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Unexpected error while running Sheetline AI.';
+        setAiError(message);
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsAILoading(false);
+          setAiRetryNotice(null);
+        }
+      }
+    },
+    [paperDoc, isReconstructing, isAILoading, effectiveApiKey, effectiveModel]
+  );
 
   const handleCopyText = async (): Promise<boolean> => {
     if (!paperDoc) return false;
@@ -868,6 +961,13 @@ export function App() {
         isByokActive={Boolean(storedApiKey)}
         remainingCredits={remainingCredits}
         hasDocument={Boolean(paperDoc) && !isReconstructing}
+        selectedAction={aiSelectedAction}
+        outputText={aiOutput}
+        isLoading={isAILoading}
+        retryNotice={aiRetryNotice}
+        error={aiError}
+        onRunAction={handleRunAIAction}
+        onOpenApiKeyModal={() => setIsApiModalOpen(true)}
         onClose={() => setIsAIDrawerOpen(false)}
       />
 
