@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AIDrawer } from './components/AIDrawer';
 import { ApiKeyModal } from './components/ApiKeyModal';
 import { CameraCaptureModal } from './components/CameraCaptureModal';
 import { CropModal } from './components/CropModal';
@@ -22,9 +23,10 @@ import {
 } from './services/gemini';
 import type { AppStatus, PaperDocument, SheetBlock } from './types/sheet';
 import {
-  consumeFreeCredit,
+  consumeCredit,
   getCreditLimitMessage,
-  hasRemainingFreeCredits,
+  getRemainingCredits,
+  hasRemainingCredits,
 } from './utils/credits';
 import { formatSheetText } from './utils/formatSheetText';
 
@@ -46,6 +48,8 @@ export function App() {
   const effectiveModel = storedModel || envModel || DEFAULT_GEMINI_MODEL;
 
   const [isApiModalOpen, setIsApiModalOpen] = useState(false);
+  const [isAIDrawerOpen, setIsAIDrawerOpen] = useState(false);
+  const [remainingCredits, setRemainingCredits] = useState<number>(() => getRemainingCredits());
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
   const [isDiscardModalOpen, setIsDiscardModalOpen] = useState(false);
   const [croppingBlockId, setCroppingBlockId] = useState<string | null>(null);
@@ -89,6 +93,7 @@ export function App() {
     setDocState({ doc: null, past: [], future: [] });
     setCroppingBlockId(null);
     setIsApiModalOpen(false);
+    setIsAIDrawerOpen(false);
     setIsCameraModalOpen(false);
     setIsDiscardModalOpen(false);
     setActiveMobilePane('source');
@@ -156,6 +161,18 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const syncCredits = () => {
+      setRemainingCredits(getRemainingCredits());
+    };
+    window.addEventListener('focus', syncCredits);
+    document.addEventListener('visibilitychange', syncCredits);
+    return () => {
+      window.removeEventListener('focus', syncCredits);
+      document.removeEventListener('visibilitychange', syncCredits);
+    };
+  }, []);
+
+  useEffect(() => {
     return () => {
       abortRef.current?.abort();
     };
@@ -178,7 +195,8 @@ export function App() {
       }
 
       const isCustomKey = getApiKeySource() === 'byok';
-      if (!hasRemainingFreeCredits(isCustomKey)) {
+      if (!hasRemainingCredits(isCustomKey)) {
+        setRemainingCredits(getRemainingCredits());
         setError(getCreditLimitMessage());
         setIsApiModalOpen(true);
         return;
@@ -218,7 +236,8 @@ export function App() {
           }
         );
         if (!controller.signal.aborted) {
-          consumeFreeCredit(isCustomKey);
+          consumeCredit(isCustomKey);
+          setRemainingCredits(getRemainingCredits());
           setRetryNotice(null);
         }
         const croppedDoc = controller.signal.aborted
@@ -291,7 +310,8 @@ export function App() {
     const nextEffectiveModel = updatedStoredModel || envModel || DEFAULT_GEMINI_MODEL;
 
     const isCustomKey = Boolean(updatedStoredKey);
-    if (!isCustomKey && !hasRemainingFreeCredits(false)) {
+    if (!isCustomKey && !hasRemainingCredits(false)) {
+      setRemainingCredits(getRemainingCredits());
       return;
     }
 
@@ -314,6 +334,7 @@ export function App() {
     clearModel();
     setStoredApiKey('');
     setStoredModel('');
+    setRemainingCredits(getRemainingCredits());
   };
 
   const handleRetry = () => {
@@ -702,6 +723,7 @@ export function App() {
         isGenerating={isReconstructing}
         hasApiKey={Boolean(effectiveApiKey)}
         apiKeySource={storedApiKey ? 'byok' : envApiKey ? 'default' : 'none'}
+        isAIDrawerOpen={isAIDrawerOpen}
         undoCount={docState.past.length}
         redoCount={docState.future.length}
         onBrandClick={handleBrandClick}
@@ -712,6 +734,10 @@ export function App() {
         onRegenerate={handleRegenerate}
         onCopyText={handleCopyText}
         onExportPdf={handleExportPdf}
+        onToggleAIDrawer={() => {
+          setRemainingCredits(getRemainingCredits());
+          setIsAIDrawerOpen((prev) => !prev);
+        }}
         onOpenApiKeyModal={() => setIsApiModalOpen(true)}
         onJumpToNextReview={handleJumpToNextReview}
       />
@@ -831,10 +857,18 @@ export function App() {
         hasEnvKey={Boolean(envApiKey)}
         storedModel={storedModel}
         envModel={envModel}
-        creditLimitReached={!storedApiKey && Boolean(envApiKey) && !hasRemainingFreeCredits(false)}
+        creditLimitReached={!storedApiKey && Boolean(envApiKey) && !hasRemainingCredits(false)}
         onSave={handleSaveSettings}
         onClear={handleClearSettings}
         onClose={() => setIsApiModalOpen(false)}
+      />
+
+      <AIDrawer
+        isOpen={isAIDrawerOpen}
+        isByokActive={Boolean(storedApiKey)}
+        remainingCredits={remainingCredits}
+        hasDocument={Boolean(paperDoc) && !isReconstructing}
+        onClose={() => setIsAIDrawerOpen(false)}
       />
 
       <CameraCaptureModal

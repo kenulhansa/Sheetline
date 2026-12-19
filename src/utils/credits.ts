@@ -1,8 +1,10 @@
+import { getApiKeySource } from '../services/gemini';
+
 export const DAILY_FREE_CREDITS = 7;
 
 const CREDITS_STORAGE_KEY = 'sheetline_daily_credits';
 
-export interface DailyCreditUsage {
+export interface CreditState {
   date: string;
   used: number;
 }
@@ -14,7 +16,15 @@ export function getTodayDateString(now: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-export function getDailyCreditUsage(): DailyCreditUsage {
+function saveCreditState(state: CreditState): void {
+  try {
+    localStorage.setItem(CREDITS_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage write errors (e.g. private browsing or restricted storage).
+  }
+}
+
+export function getCreditState(): CreditState {
   const today = getTodayDateString();
   try {
     const raw = localStorage.getItem(CREDITS_STORAGE_KEY);
@@ -22,12 +32,16 @@ export function getDailyCreditUsage(): DailyCreditUsage {
 
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') {
-      return { date: today, used: 0 };
+      const resetState = { date: today, used: 0 };
+      saveCreditState(resetState);
+      return resetState;
     }
 
-    const record = parsed as Partial<DailyCreditUsage>;
+    const record = parsed as Partial<CreditState>;
     if (record.date !== today) {
-      return { date: today, used: 0 };
+      const resetState = { date: today, used: 0 };
+      saveCreditState(resetState);
+      return resetState;
     }
 
     const used =
@@ -40,40 +54,36 @@ export function getDailyCreditUsage(): DailyCreditUsage {
   }
 }
 
-function saveDailyCreditUsage(usage: DailyCreditUsage): void {
-  try {
-    localStorage.setItem(CREDITS_STORAGE_KEY, JSON.stringify(usage));
-  } catch {
-    // Ignore storage write errors (e.g. private browsing or restricted storage).
-  }
-}
-
-export function getRemainingFreeCredits(): number {
-  const { used } = getDailyCreditUsage();
+export function getRemainingCredits(): number {
+  const { used } = getCreditState();
   return Math.max(0, DAILY_FREE_CREDITS - used);
 }
 
-export function hasRemainingFreeCredits(hasCustomApiKey = false): boolean {
+export function hasRemainingCredits(
+  hasCustomApiKey: boolean = getApiKeySource() === 'byok'
+): boolean {
   if (hasCustomApiKey) return true;
-  return getDailyCreditUsage().used < DAILY_FREE_CREDITS;
+  return getCreditState().used < DAILY_FREE_CREDITS;
 }
 
 /**
  * Counts 1 credit toward today's free allowance unless a custom BYOK API key is active.
  */
-export function consumeFreeCredit(hasCustomApiKey = false): DailyCreditUsage {
-  const current = getDailyCreditUsage();
+export function consumeCredit(
+  hasCustomApiKey: boolean = getApiKeySource() === 'byok'
+): CreditState {
+  const current = getCreditState();
   if (hasCustomApiKey) {
     return current;
   }
-  const next: DailyCreditUsage = {
+  const next: CreditState = {
     date: current.date,
     used: current.used + 1,
   };
-  saveDailyCreditUsage(next);
+  saveCreditState(next);
   return next;
 }
 
 export function getCreditLimitMessage(): string {
-  return `Today's ${DAILY_FREE_CREDITS} free credits are used. A Gemini API key is required to continue.`;
+  return `Today's ${DAILY_FREE_CREDITS} free credits are used. Enter your Gemini API key to continue.`;
 }

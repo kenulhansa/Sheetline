@@ -8,6 +8,7 @@ import {
   Printer,
   Redo2,
   RefreshCw,
+  Sparkles,
   Undo2,
   Upload,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ interface TopBarProps {
   isGenerating: boolean;
   hasApiKey: boolean;
   apiKeySource: ApiKeySource;
+  isAIDrawerOpen: boolean;
   undoCount: number;
   redoCount: number;
   onBrandClick: () => void;
@@ -33,6 +35,7 @@ interface TopBarProps {
   onRegenerate: () => void;
   onCopyText: () => Promise<boolean>;
   onExportPdf: () => void;
+  onToggleAIDrawer: () => void;
   onOpenApiKeyModal: () => void;
   onJumpToNextReview: () => void;
 }
@@ -72,6 +75,7 @@ export function TopBar({
   isGenerating,
   hasApiKey,
   apiKeySource,
+  isAIDrawerOpen,
   undoCount,
   redoCount,
   onBrandClick,
@@ -82,6 +86,7 @@ export function TopBar({
   onRegenerate,
   onCopyText,
   onExportPdf,
+  onToggleAIDrawer,
   onOpenApiKeyModal,
   onJumpToNextReview,
 }: TopBarProps) {
@@ -315,6 +320,25 @@ export function TopBar({
           <Printer className="w-3.5 h-3.5 text-current shrink-0" />
           <span className="hidden lg:inline">Export PDF</span>
         </button>
+
+        {hasPaper && (
+          <button
+            type="button"
+            onClick={onToggleAIDrawer}
+            aria-expanded={isAIDrawerOpen}
+            aria-controls="sheetline-ai-drawer"
+            title="Open Sheetline AI"
+            aria-label="Open Sheetline AI"
+            className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border text-[12.5px] font-medium whitespace-nowrap shrink-0 transition-all duration-150 ${
+              isAIDrawerOpen
+                ? 'border-white/[0.22] bg-[#171717] text-white'
+                : 'border-white/[0.09] bg-[#0D0D0D] text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.16] hover:text-white active:bg-[#1F1F1F]'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-current shrink-0" />
+            <span>AI</span>
+          </button>
+        )}
 
         <button
           type="button"
