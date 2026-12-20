@@ -1,12 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, ImagePlus, Maximize2, Upload, ZoomIn, ZoomOut } from 'lucide-react';
+import {
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  ImagePlus,
+  Maximize2,
+  RefreshCw,
+  Upload,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import { isPdfFile } from '../utils/pdfToImage';
 
 interface SourcePaneProps {
   imageUrl: string | null;
   fileName: string | null;
   isReconstructing: boolean;
+  isRenderingPdf?: boolean;
+  pdfPageNumber?: number;
+  pdfTotalPages?: number;
   mobileHidden?: boolean;
   onSelectFile: (file: File) => void;
+  onSelectPdfPage?: (pageNumber: number) => void;
   onOpenCameraModal: () => void;
 }
 
@@ -18,8 +33,12 @@ export function SourcePane({
   imageUrl,
   fileName,
   isReconstructing,
+  isRenderingPdf = false,
+  pdfPageNumber = 1,
+  pdfTotalPages = 1,
   mobileHidden = false,
   onSelectFile,
+  onSelectPdfPage,
   onOpenCameraModal,
 }: SourcePaneProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -78,7 +97,7 @@ export function SourcePane({
     event.preventDefault();
     setIsDragging(false);
     const file = event.dataTransfer.files?.[0];
-    if (file && file.type.startsWith('image/')) {
+    if (file && (file.type.startsWith('image/') || isPdfFile(file))) {
       setFitMode(true);
       setZoomPercent(100);
       onSelectFile(file);
@@ -173,7 +192,37 @@ export function SourcePane({
         </div>
 
         {imageUrl && (
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {pdfTotalPages > 1 && onSelectPdfPage && (
+              <div
+                className="inline-flex items-center rounded-md border border-white/[0.09] bg-[#050505] p-0.5 text-[11px]"
+                aria-label="PDF page selector"
+              >
+                <button
+                  type="button"
+                  disabled={isRenderingPdf || isReconstructing || pdfPageNumber <= 1}
+                  onClick={() => onSelectPdfPage(pdfPageNumber - 1)}
+                  title="Previous PDF page"
+                  aria-label="Previous PDF page"
+                  className="p-1 text-[#A1A1AA] hover:text-white disabled:opacity-30 transition-colors duration-150"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="px-1.5 tabular-nums font-medium text-[#E4E4E7] whitespace-nowrap">
+                  {pdfPageNumber} / {pdfTotalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={isRenderingPdf || isReconstructing || pdfPageNumber >= pdfTotalPages}
+                  title="Next PDF page"
+                  aria-label="Next PDF page"
+                  onClick={() => onSelectPdfPage(pdfPageNumber + 1)}
+                  className="p-1 text-[#A1A1AA] hover:text-white disabled:opacity-30 transition-colors duration-150"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
             <div className="inline-flex items-center rounded-md border border-white/[0.09] bg-[#050505] p-0.5 text-[11px]">
               <button
                 type="button"
@@ -227,14 +276,28 @@ export function SourcePane({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,.pdf,application/pdf"
         onChange={handleFileInput}
         className="hidden"
         aria-hidden="true"
       />
 
       {/* Pane Content */}
-      {!imageUrl ? (
+      {!imageUrl && isRenderingPdf ? (
+        <div className="flex-1 p-5 sm:p-8 flex items-center justify-center">
+          <div className="w-full max-w-sm rounded-xl border border-white/[0.12] bg-[#0D0D0D] px-6 py-9 text-center shadow-[0_12px_40px_rgba(0,0,0,0.55)]">
+            <div className="mx-auto mb-3.5 flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.12] bg-[#111111] text-white">
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            </div>
+            <p className="text-[14px] font-semibold text-white">
+              Rendering PDF page {pdfPageNumber}…
+            </p>
+            <p className="mt-1 text-[12px] text-[#A1A1AA]">
+              Converting PDF into a high-resolution image for reconstruction.
+            </p>
+          </div>
+        </div>
+      ) : !imageUrl ? (
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -268,7 +331,7 @@ export function SourcePane({
                 className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-white text-[#050505] hover:bg-[#E4E4E7] active:bg-[#D4D4D8] transition-all duration-150 text-[12.5px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
               >
                 <Upload className="w-3.5 h-3.5" />
-                <span>Choose Image</span>
+                <span>Choose File</span>
               </button>
               <button
                 type="button"
@@ -281,7 +344,7 @@ export function SourcePane({
               </button>
             </div>
             <p className="mt-4 text-[11px] tracking-[0.04em] text-[#686868]">
-              JPG, PNG, or WEBP
+              JPG, PNG, WEBP, or PDF
             </p>
           </div>
         </div>
@@ -305,7 +368,7 @@ export function SourcePane({
         >
           {isDragging && (
             <div className="absolute inset-3 z-20 rounded-xl border border-dashed border-white/50 bg-[#050505]/85 backdrop-blur-sm flex items-center justify-center">
-              <p className="text-[13px] font-medium text-white">Drop image to replace paper</p>
+              <p className="text-[13px] font-medium text-white">Drop file to replace paper</p>
             </div>
           )}
 
@@ -341,7 +404,7 @@ export function SourcePane({
         </div>
       )}
 
-      {imageUrl && isReconstructing && (
+      {imageUrl && (isRenderingPdf || isReconstructing) && (
         <>
           <div
             aria-hidden="true"
@@ -355,10 +418,24 @@ export function SourcePane({
           <div className="no-print pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-20">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-[#0D0D0D]/90 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.6)] px-3 py-1 text-[11.5px] font-medium text-white whitespace-nowrap">
               <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-              <span>Reading layout &amp; text...</span>
+              <span>
+                {isRenderingPdf
+                  ? `Rendering PDF page ${pdfPageNumber}…`
+                  : 'Reading layout & text...'}
+              </span>
             </div>
           </div>
         </>
+      )}
+
+      {imageUrl && !isRenderingPdf && !isReconstructing && pdfTotalPages > 1 && (
+        <div className="no-print pointer-events-none absolute bottom-4 left-4 z-20">
+          <div className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.12] bg-[#0D0D0D]/90 backdrop-blur-md px-2.5 py-1 text-[11px] text-[#A1A1AA] shadow-[0_6px_20px_rgba(0,0,0,0.45)]">
+            <span>
+              Page {pdfPageNumber} of {pdfTotalPages} reconstructed · use header arrows to switch
+            </span>
+          </div>
+        </div>
       )}
 
       {imageUrl && !fitMode && (

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, KeyRound, RotateCcw, Trash2, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, RotateCcw, X } from 'lucide-react';
 import { DEFAULT_GEMINI_MODEL } from '../services/gemini';
 import { getCreditLimitMessage } from '../utils/credits';
 
@@ -7,10 +7,8 @@ interface ApiKeyModalProps {
   isOpen: boolean;
   storedKey: string;
   hasEnvKey: boolean;
-  storedModel: string;
-  envModel: string;
   creditLimitReached?: boolean;
-  onSave: (key: string, model: string) => void;
+  onSave: (key: string) => void;
   onClear: () => void;
   onClose: () => void;
 }
@@ -19,28 +17,22 @@ export function ApiKeyModal({
   isOpen,
   storedKey,
   hasEnvKey,
-  storedModel,
-  envModel,
   creditLimitReached = false,
   onSave,
   onClear,
   onClose,
 }: ApiKeyModalProps) {
   const [value, setValue] = useState(storedKey);
-  const [modelValue, setModelValue] = useState(storedModel);
   const [showKey, setShowKey] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const defaultModel = envModel || DEFAULT_GEMINI_MODEL;
 
   useEffect(() => {
     if (isOpen) {
       setValue(storedKey);
-      setModelValue(storedModel);
       setShowKey(false);
       window.setTimeout(() => inputRef.current?.focus(), 20);
     }
-  }, [isOpen, storedKey, storedModel]);
+  }, [isOpen, storedKey]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -57,7 +49,7 @@ export function ApiKeyModal({
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    onSave(value, modelValue);
+    onSave(value);
     onClose();
   };
 
@@ -137,7 +129,7 @@ export function ApiKeyModal({
               htmlFor="gemini-api-key-input"
               className="block text-[12px] font-medium text-[#E4E4E7] mb-1.5"
             >
-              API Key ({modelValue.trim() || defaultModel})
+              API Key ({DEFAULT_GEMINI_MODEL})
             </label>
             <div className="relative flex items-center">
               <input
@@ -162,32 +154,6 @@ export function ApiKeyModal({
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="gemini-model-input"
-              className="block text-[12px] font-medium text-[#E4E4E7] mb-1.5"
-            >
-              Model <span className="font-normal text-[#686868]">(optional)</span>
-            </label>
-            <input
-              id="gemini-model-input"
-              type="text"
-              value={modelValue}
-              onChange={(e) => setModelValue(e.target.value)}
-              placeholder={defaultModel}
-              autoComplete="off"
-              spellCheck={false}
-              className="w-full h-9 rounded-md border border-white/[0.12] bg-[#050505] px-3 text-[13px] text-white placeholder:text-[#686868] focus:border-white/35 focus:ring-1 focus:ring-white/15 focus:outline-none transition-colors duration-150"
-            />
-            <p className="mt-1.5 text-[11px] text-[#A1A1AA]">
-              Defaults to{' '}
-              <code className="font-mono text-white/90 bg-white/[0.06] px-1 py-0.5 rounded">
-                {DEFAULT_GEMINI_MODEL}
-              </code>{' '}
-              and falls back to it automatically if a custom model is unavailable.
-            </p>
-          </div>
-
           {hasEnvKey && !storedKey && !creditLimitReached && (
             <p className="rounded-md border border-white/[0.09] bg-[#111111] px-3 py-2 text-[11.5px] leading-relaxed text-[#A1A1AA]">
               Using the <span className="font-medium text-white/90">Default demo key</span>, which
@@ -203,25 +169,11 @@ export function ApiKeyModal({
                 onClick={() => {
                   onClear();
                   setValue('');
-                  setModelValue('');
                 }}
                 className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-white/[0.1] bg-[#111111] text-[12px] font-medium text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.18] hover:text-white transition-all duration-150"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-[#A1A1AA]" />
                 <span>Reset to default key</span>
-              </button>
-            ) : storedModel ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onClear();
-                  setValue('');
-                  setModelValue('');
-                }}
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[12px] font-medium text-rose-400 hover:bg-rose-500/10 transition-colors duration-150"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Reset model</span>
               </button>
             ) : (
               <span />

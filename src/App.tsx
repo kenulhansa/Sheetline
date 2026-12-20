@@ -18,12 +18,9 @@ import {
   DEFAULT_GEMINI_MODEL,
   getApiKeySource,
   getEnvApiKey,
-  getEnvModel,
   getStoredApiKey,
-  getStoredModel,
   reconstructPaperWithGemini,
   saveApiKey,
-  saveModel,
 } from './services/gemini';
 import type { AppStatus, PaperDocument, SheetBlock } from './types/sheet';
 import {
@@ -33,8 +30,20 @@ import {
   hasRemainingCredits,
 } from './utils/credits';
 import { formatSheetText } from './utils/formatSheetText';
+import { isPdfFile, renderPdfPageToImage } from './utils/pdfToImage';
 
 const MAX_UNDO_HISTORY = 25;
+const DEFAULT_DOCUMENT_TITLE = 'Sheetline — Digital Worksheet Reconstruction';
+
+function buildExportDocumentTitle(fileName: string | null | undefined): string {
+  const rawBase = (fileName ?? '').replace(/\.[^.]+$/, '');
+  const sanitized = rawBase
+    .replace(/[\x00-\x1f<>:"/\\|?*]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[.\s]+|[.\s]+$/g, '');
+  const base = sanitized || 'Worksheet';
+  return `${base} - Made with Sheetline`;
+}
 
 interface DocHistoryState {
   doc: PaperDocument | null;
@@ -46,10 +55,7 @@ export function App() {
   const [storedApiKey, setStoredApiKey] = useState<string>(() => getStoredApiKey());
   const envApiKey = getEnvApiKey();
   const effectiveApiKey = storedApiKey || envApiKey;
-
-  const [storedModel, setStoredModel] = useState<string>(() => getStoredModel());
-  const envModel = getEnvModel();
-  const effectiveModel = storedModel || envModel || DEFAULT_GEMINI_MODEL;
+  const effectiveModel = DEFAULT_GEMINI_MODEL;
 
   const [isApiModalOpen, setIsApiModalOpen] = useState(false);
   const [isAIDrawerOpen, setIsAIDrawerOpen] = useState(false);
@@ -59,6 +65,10 @@ export function App() {
   const [croppingBlockId, setCroppingBlockId] = useState<string | null>(null);
   const [activeMobilePane, setActiveMobilePane] = useState<'source' | 'sheet'>('source');
   const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [sourcePdfFile, setSourcePdfFile] = useState<File | null>(null);
+  const [pdfPageNumber, setPdfPageNumber] = useState(1);
+  const [pdfTotalPages, setPdfTotalPages] = useState(1);
+  const [isRenderingPdf, setIsRenderingPdf] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [docState, setDocState] = useState<DocHistoryState>({
     doc: null,
@@ -76,11 +86,24 @@ export function App() {
   const [aiError, setAiError] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  const pdfAbortRef = useRef<AbortController | null>(null);
   const aiAbortRef = useRef<AbortController | null>(null);
   const reviewCycleRef = useRef(0);
   const guardPushedRef = useRef(false);
   const ignoreNextPopRef = useRef(false);
   const hasProtectedWorkRef = useRef(false);
+
+  useEffect(() => {
+    clearModel();
+  }, []);
+
+  useEffect(() => {
+    if (paperDoc) {
+      document.title = buildExportDocumentTitle(sourcePdfFile?.name ?? sourceFile?.name);
+    } else {
+      document.title = DEFAULT_DOCUMENT_TITLE;
+    }
+  }, [paperDoc, sourcePdfFile, sourceFile]);
 
   useEffect(() => {
     return () => {
@@ -90,13 +113,16 @@ export function App() {
     };
   }, [imageUrl]);
 
-  const hasProtectedWork = Boolean(paperDoc) || docState.past.length > 0 || isReconstructing;
+  const hasProtectedWork =
+    Boolean(paperDoc) || docState.past.length > 0 || isReconstructing || isRenderingPdf;
   hasProtectedWorkRef.current = hasProtectedWork;
 
   const resetToStartWorkspace = useCallback(() => {
     abortRef.current?.abort();
+    pdfAbortRef.current?.abort();
     aiAbortRef.current?.abort();
     setIsReconstructing(false);
+    setIsRenderingPdf(false);
     setRetryNotice(null);
     setError(null);
     setAiSelectedAction(null);
@@ -105,6 +131,9 @@ export function App() {
     setAiRetryNotice(null);
     setAiError(null);
     setSourceFile(null);
+    setSourcePdfFile(null);
+    setPdfPageNumber(1);
+    setPdfTotalPages(1);
     setImageUrl(null);
     setDocState({ doc: null, past: [], future: [] });
     setCroppingBlockId(null);
@@ -191,6 +220,7 @@ export function App() {
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      pdfAbortRef.current?.abort();
       aiAbortRef.current?.abort();
     };
   }, []);
@@ -296,10 +326,53 @@ export function App() {
     []
   );
 
+  const loadPdfPageAndReconstruct = useCallback(
+    async (pdfFile: File, targetPage: number, preserveHistory = false) => {
+      pdfAbortRef.current?.abort();
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      pdfAbortRef.current = controller;
+
+      setIsRenderingPdf(true);
+      setError(null);
+      setPdfPageNumber(targetPage);
+
+      try {
+        const rendered = await renderPdfPageToImage(
+          pdfFile,
+          targetPage,
+          controller.signal
+        );
+        if (controller.signal.aborted) return;
+
+        setPdfPageNumber(rendered.pageNumber);
+        setPdfTotalPages(rendered.totalPages);
+        setImageUrl(URL.createObjectURL(rendered.imageFile));
+        setSourceFile(rendered.imageFile);
+        setIsRenderingPdf(false);
+        setActiveMobilePane('sheet');
+
+        void runReconstruction(rendered.imageFile, effectiveApiKey, effectiveModel, {
+          preserveHistory,
+        });
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setIsRenderingPdf(false);
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Unable to render the selected PDF page.';
+        setError(message);
+      }
+    },
+    [effectiveApiKey, effectiveModel, runReconstruction]
+  );
+
   const handleSelectFile = useCallback(
     (file: File) => {
-      if (!file.type.startsWith('image/')) {
-        setError('Please select a valid image file (JPG, PNG, or WEBP).');
+      const isPdf = isPdfFile(file);
+      if (!file.type.startsWith('image/') && !isPdf) {
+        setError('Please select a valid image or PDF file (JPG, PNG, WEBP, or PDF).');
         return;
       }
 
@@ -309,29 +382,63 @@ export function App() {
       setIsAILoading(false);
       setAiRetryNotice(null);
       setAiError(null);
+      setCroppingBlockId(null);
 
+      if (isPdf) {
+        pdfAbortRef.current?.abort();
+        abortRef.current?.abort();
+        setIsReconstructing(false);
+        setRetryNotice(null);
+        setSourcePdfFile(file);
+        setSourceFile(null);
+        setImageUrl(null);
+        setPdfPageNumber(1);
+        setPdfTotalPages(1);
+        setDocState({ doc: null, past: [], future: [] });
+        void loadPdfPageAndReconstruct(file, 1, false);
+        return;
+      }
+
+      pdfAbortRef.current?.abort();
+      setIsRenderingPdf(false);
+      setSourcePdfFile(null);
+      setPdfPageNumber(1);
+      setPdfTotalPages(1);
       setImageUrl(URL.createObjectURL(file));
       setSourceFile(file);
       setDocState({ doc: null, past: [], future: [] });
-      setCroppingBlockId(null);
       setActiveMobilePane('sheet');
 
       void runReconstruction(file, effectiveApiKey, effectiveModel);
     },
-    [effectiveApiKey, effectiveModel, runReconstruction]
+    [effectiveApiKey, effectiveModel, loadPdfPageAndReconstruct, runReconstruction]
   );
 
-  const handleSaveSettings = (nextKey: string, nextModel: string) => {
+  const handleSelectPdfPage = useCallback(
+    (nextPage: number) => {
+      if (!sourcePdfFile || isRenderingPdf || isReconstructing) return;
+      if (nextPage < 1 || nextPage > pdfTotalPages || nextPage === pdfPageNumber) return;
+      void loadPdfPageAndReconstruct(sourcePdfFile, nextPage, Boolean(paperDoc));
+    },
+    [
+      sourcePdfFile,
+      isRenderingPdf,
+      isReconstructing,
+      pdfTotalPages,
+      pdfPageNumber,
+      paperDoc,
+      loadPdfPageAndReconstruct,
+    ]
+  );
+
+  const handleSaveSettings = (nextKey: string) => {
     saveApiKey(nextKey);
-    saveModel(nextModel);
+    clearModel();
 
     const updatedStoredKey = getStoredApiKey();
-    const updatedStoredModel = getStoredModel();
     setStoredApiKey(updatedStoredKey);
-    setStoredModel(updatedStoredModel);
 
     const nextEffectiveKey = updatedStoredKey || envApiKey;
-    const nextEffectiveModel = updatedStoredModel || envModel || DEFAULT_GEMINI_MODEL;
 
     const isCustomKey = Boolean(updatedStoredKey);
     if (isCustomKey) {
@@ -348,9 +455,10 @@ export function App() {
       nextEffectiveKey &&
       sourceFile &&
       !isReconstructing &&
+      !isRenderingPdf &&
       (!paperDoc || (error && keyChanged))
     ) {
-      void runReconstruction(sourceFile, nextEffectiveKey, nextEffectiveModel, {
+      void runReconstruction(sourceFile, nextEffectiveKey, effectiveModel, {
         preserveHistory: Boolean(paperDoc),
       });
     }
@@ -360,7 +468,6 @@ export function App() {
     clearApiKey();
     clearModel();
     setStoredApiKey('');
-    setStoredModel('');
     setRemainingCredits(getRemainingCredits());
   };
 
@@ -464,6 +571,7 @@ export function App() {
 
   const handleExportPdf = () => {
     if (!paperDoc) return;
+    document.title = buildExportDocumentTitle(sourcePdfFile?.name ?? sourceFile?.name);
     window.print();
   };
 
@@ -797,23 +905,24 @@ export function App() {
       ? paperDoc.blocks.find((b) => b.id === croppingBlockId) ?? null
       : null;
 
-  const status: AppStatus = isReconstructing
-    ? 'reconstructing'
-    : error
-      ? 'error'
-      : lowConfidenceCount > 0
-        ? 'review_needed'
-        : 'ready';
+  const status: AppStatus =
+    isReconstructing || isRenderingPdf
+      ? 'reconstructing'
+      : error
+        ? 'error'
+        : lowConfidenceCount > 0
+          ? 'review_needed'
+          : 'ready';
 
   return (
     <div className="h-[100dvh] md:h-auto md:min-h-screen lg:h-screen flex flex-col bg-[#050505] text-white overflow-hidden md:overflow-visible lg:overflow-hidden">
       <TopBar
         status={status}
         lowConfidenceCount={lowConfidenceCount}
-        hasPaper={Boolean(sourceFile)}
-        hasDocument={Boolean(paperDoc) && !isReconstructing}
+        hasPaper={Boolean(sourceFile || sourcePdfFile)}
+        hasDocument={Boolean(paperDoc) && !isReconstructing && !isRenderingPdf}
         canRegenerate={Boolean(sourceFile) && Boolean(paperDoc)}
-        isGenerating={isReconstructing}
+        isGenerating={isReconstructing || isRenderingPdf}
         hasApiKey={Boolean(effectiveApiKey)}
         apiKeySource={storedApiKey ? 'byok' : envApiKey ? 'default' : 'none'}
         isAIDrawerOpen={isAIDrawerOpen}
@@ -895,17 +1004,23 @@ export function App() {
       <main className="print-workspace flex-1 flex flex-col md:grid md:grid-cols-1 lg:grid-cols-2 min-h-0">
         <SourcePane
           imageUrl={imageUrl}
-          fileName={sourceFile?.name ?? null}
+          fileName={sourcePdfFile?.name ?? sourceFile?.name ?? null}
           isReconstructing={isReconstructing}
+          isRenderingPdf={isRenderingPdf}
+          pdfPageNumber={pdfPageNumber}
+          pdfTotalPages={pdfTotalPages}
           mobileHidden={activeMobilePane !== 'source'}
           onSelectFile={handleSelectFile}
+          onSelectPdfPage={handleSelectPdfPage}
           onOpenCameraModal={() => setIsCameraModalOpen(true)}
         />
 
         <DigitalSheetPane
           document={paperDoc}
-          isReconstructing={isReconstructing}
-          retryNotice={retryNotice}
+          isReconstructing={isReconstructing || isRenderingPdf}
+          retryNotice={
+            isRenderingPdf ? `Rendering PDF page ${pdfPageNumber}…` : retryNotice
+          }
           error={error}
           hasImage={Boolean(sourceFile)}
           hasApiKey={Boolean(effectiveApiKey)}
@@ -948,8 +1063,6 @@ export function App() {
         isOpen={isApiModalOpen}
         storedKey={storedApiKey}
         hasEnvKey={Boolean(envApiKey)}
-        storedModel={storedModel}
-        envModel={envModel}
         creditLimitReached={!storedApiKey && Boolean(envApiKey) && !hasRemainingCredits(false)}
         onSave={handleSaveSettings}
         onClear={handleClearSettings}

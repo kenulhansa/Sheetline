@@ -197,7 +197,7 @@ export function TopBar({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,.pdf,application/pdf"
         onChange={handleFileChange}
         className="hidden"
         aria-hidden="true"
