@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { AIFeatureAction } from '../services/aiFeatures';
 import { DAILY_FREE_CREDITS } from '../utils/credits';
+import { buildExportDocumentTitle } from '../utils/exportFilename';
 import { exportAIOutputToPdf } from '../utils/exportAIPdf';
 import { RichMathMarkdown } from './RichMathMarkdown';
 
@@ -49,6 +50,7 @@ interface AIDrawerProps {
   isByokActive: boolean;
   remainingCredits: number;
   hasDocument: boolean;
+  sourceFileName?: string | null;
   selectedAction: AIFeatureAction | null;
   outputText: string;
   isLoading: boolean;
@@ -64,6 +66,7 @@ export function AIDrawer({
   isByokActive,
   remainingCredits,
   hasDocument,
+  sourceFileName = null,
   selectedAction,
   outputText,
   isLoading,
@@ -109,7 +112,8 @@ export function AIDrawer({
 
   const handleExportPdf = () => {
     if (!canCopy) return;
-    exportAIOutputToPdf(activeCard?.title ?? 'Study Notes', outputText);
+    const exportTitle = buildExportDocumentTitle(sourceFileName, selectedAction);
+    exportAIOutputToPdf(activeCard?.title ?? 'Study Notes', outputText, exportTitle);
   };
 
   return (

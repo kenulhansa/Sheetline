@@ -29,21 +29,14 @@ import {
   getRemainingCredits,
   hasRemainingCredits,
 } from './utils/credits';
+import {
+  buildExportDocumentTitle,
+  DEFAULT_DOCUMENT_TITLE,
+} from './utils/exportFilename';
 import { formatSheetText } from './utils/formatSheetText';
 import { isPdfFile, renderPdfPageToImage } from './utils/pdfToImage';
 
 const MAX_UNDO_HISTORY = 25;
-const DEFAULT_DOCUMENT_TITLE = 'Sheetline — Digital Worksheet Reconstruction';
-
-function buildExportDocumentTitle(fileName: string | null | undefined): string {
-  const rawBase = (fileName ?? '').replace(/\.[^.]+$/, '');
-  const sanitized = rawBase
-    .replace(/[\x00-\x1f<>:"/\\|?*]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/^[.\s]+|[.\s]+$/g, '');
-  const base = sanitized || 'Worksheet';
-  return `${base} - Made with Sheetline`;
-}
 
 interface DocHistoryState {
   doc: PaperDocument | null;
@@ -1074,6 +1067,7 @@ export function App() {
         isByokActive={Boolean(storedApiKey)}
         remainingCredits={remainingCredits}
         hasDocument={Boolean(paperDoc) && !isReconstructing}
+        sourceFileName={sourcePdfFile?.name ?? sourceFile?.name ?? null}
         selectedAction={aiSelectedAction}
         outputText={aiOutput}
         isLoading={isAILoading}

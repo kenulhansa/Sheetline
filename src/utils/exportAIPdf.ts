@@ -148,10 +148,15 @@ function blocksToHtml(blocks: BlockNode[]): string {
     .join('\n');
 }
 
-function buildPrintableDocumentHtml(title: string, markdown: string): string {
+function buildPrintableDocumentHtml(
+  title: string,
+  markdown: string,
+  documentTitle?: string
+): string {
   const blocks = parseRichMarkdown(markdown);
   const bodyHtml = blocksToHtml(blocks);
   const safeTitle = escapeHtml(title);
+  const safeDocTitle = escapeHtml(documentTitle || `Sheetline AI — ${title}`);
   const dateLabel = escapeHtml(
     new Date().toLocaleDateString('en-GB', {
       day: '2-digit',
@@ -164,7 +169,7 @@ function buildPrintableDocumentHtml(title: string, markdown: string): string {
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Sheetline AI — ${safeTitle}</title>
+    <title>${safeDocTitle}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -480,8 +485,19 @@ function buildPrintableDocumentHtml(title: string, markdown: string): string {
  * rendered Markdown, math formulas, and Sinhala font support, then triggers
  * the browser print/save-as-PDF dialog without affecting the main sheet.
  */
-export function exportAIOutputToPdf(title: string, markdown: string): void {
+export function exportAIOutputToPdf(
+  title: string,
+  markdown: string,
+  exportDocumentTitle?: string
+): void {
   if (!markdown.trim()) return;
+
+  const previousTopTitle = document.title;
+  const restoreTopTitle = () => {
+    if (exportDocumentTitle && document.title === exportDocumentTitle) {
+      document.title = previousTopTitle;
+    }
+  };
 
   const iframe = document.createElement('iframe');
   iframe.setAttribute('aria-hidden', 'true');
@@ -494,6 +510,7 @@ export function exportAIOutputToPdf(title: string, markdown: string): void {
   iframe.style.visibility = 'hidden';
 
   const cleanup = () => {
+    restoreTopTitle();
     window.setTimeout(() => {
       iframe.remove();
     }, 1000);
@@ -507,6 +524,9 @@ export function exportAIOutputToPdf(title: string, markdown: string): void {
     }
 
     const triggerPrint = () => {
+      if (exportDocumentTitle) {
+        document.title = exportDocumentTitle;
+      }
       try {
         win.focus();
         win.print();
@@ -540,6 +560,6 @@ export function exportAIOutputToPdf(title: string, markdown: string): void {
   }
 
   doc.open();
-  doc.write(buildPrintableDocumentHtml(title, markdown));
+  doc.write(buildPrintableDocumentHtml(title, markdown, exportDocumentTitle));
   doc.close();
 }
