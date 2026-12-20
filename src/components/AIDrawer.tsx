@@ -6,12 +6,15 @@ import {
   Copy,
   Lightbulb,
   Loader2,
+  Printer,
   RefreshCw,
   Sparkles,
   X,
 } from 'lucide-react';
 import type { AIFeatureAction } from '../services/aiFeatures';
 import { DAILY_FREE_CREDITS } from '../utils/credits';
+import { exportAIOutputToPdf } from '../utils/exportAIPdf';
+import { RichMathMarkdown } from './RichMathMarkdown';
 
 interface AIActionCard {
   id: AIFeatureAction;
@@ -102,6 +105,11 @@ export function AIDrawer({
     } catch {
       // Ignore clipboard errors in restricted contexts.
     }
+  };
+
+  const handleExportPdf = () => {
+    if (!canCopy) return;
+    exportAIOutputToPdf(activeCard?.title ?? 'Study Notes', outputText);
   };
 
   return (
@@ -239,7 +247,7 @@ export function AIDrawer({
               )}
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto p-3">
+            <div className="flex-1 min-h-0 overflow-y-auto p-4">
               {isLoading ? (
                 <div className="h-full flex flex-col items-center justify-center text-center px-3 gap-2">
                   <Loader2 className="w-4 h-4 animate-spin text-white/80" />
@@ -283,9 +291,7 @@ export function AIDrawer({
                   </div>
                 </div>
               ) : outputText ? (
-                <div className="whitespace-pre-wrap break-words text-[12.5px] leading-[1.65] text-[#E4E4E7] select-text">
-                  {outputText}
-                </div>
+                <RichMathMarkdown content={outputText} />
               ) : (
                 <div className="h-full flex items-center justify-center text-center px-4">
                   <p className="text-[12px] leading-relaxed text-[#686868]">
@@ -299,7 +305,7 @@ export function AIDrawer({
           </div>
         </div>
 
-        {/* Footer with Copy button */}
+        {/* Footer with Export PDF & Copy buttons */}
         <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-t border-white/[0.09] bg-[#0D0D0D]">
           <span className="text-[11px] text-[#71717A] truncate">
             {isByokActive
@@ -307,25 +313,41 @@ export function AIDrawer({
               : '1 credit per run'}
           </span>
 
-          <button
-            type="button"
-            tabIndex={isOpen ? 0 : -1}
-            onClick={handleCopyOutput}
-            disabled={!canCopy}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-white/[0.09] bg-[#121212] text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.16] hover:text-white active:bg-[#1F1F1F] disabled:text-[#686868] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#121212] disabled:hover:border-white/[0.09] transition-all duration-150 text-[12px] font-medium shrink-0"
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5 shrink-0" />
-                <span>Copy</span>
-              </>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {canCopy && (
+              <button
+                type="button"
+                tabIndex={isOpen ? 0 : -1}
+                onClick={handleExportPdf}
+                title="Print or export AI output as A4 PDF"
+                aria-label="Export AI output as PDF"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-white/[0.09] bg-[#121212] text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.16] hover:text-white active:bg-[#1F1F1F] transition-all duration-150 text-[12px] font-medium shrink-0"
+              >
+                <Printer className="w-3.5 h-3.5 shrink-0" />
+                <span>Export PDF</span>
+              </button>
             )}
-          </button>
+
+            <button
+              type="button"
+              tabIndex={isOpen ? 0 : -1}
+              onClick={handleCopyOutput}
+              disabled={!canCopy}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-white/[0.09] bg-[#121212] text-[#E4E4E7] hover:bg-[#171717] hover:border-white/[0.16] hover:text-white active:bg-[#1F1F1F] disabled:text-[#686868] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#121212] disabled:hover:border-white/[0.09] transition-all duration-150 text-[12px] font-medium shrink-0"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5 shrink-0" />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </aside>
     </div>
