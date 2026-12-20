@@ -1078,7 +1078,7 @@ export function DigitalSheetPane({
               if (dropTarget?.blockId === block.id) setDropTarget(null);
             }}
             onDrop={(e) => handleDropOnBlock(e, block.id)}
-            className={`group/block relative print-break-inside-avoid ${alignClass} ${
+            className={`group/block relative ${alignClass} ${
               printOptions?.breakBeforeAvoid ? 'print-break-before-avoid ' : ''
             }${isDragging ? 'opacity-50' : ''}`}
           >
@@ -1270,7 +1270,7 @@ export function DigitalSheetPane({
             const parsed = parsedOptions[optIdx];
             if (parsed) {
               return (
-                <div key={optIdx} className="min-w-0 flex items-start gap-2">
+                <div key={optIdx} className="print-option-item min-w-0 flex items-start gap-2">
                   {(parsed.prefix || hasAnyPrefix) && (
                     <span className="shrink-0 min-w-[1.6rem] pt-[0.5px] text-[13px] leading-[1.68] font-medium text-[#374151]">
                       {parsed.prefix}
@@ -1325,7 +1325,7 @@ export function DigitalSheetPane({
             }
 
             return (
-              <div key={optIdx} className="min-w-0">
+              <div key={optIdx} className="print-option-item min-w-0">
                 <InlineEditable
                   value={opt}
                   onChange={(next) =>
@@ -1383,17 +1383,13 @@ export function DigitalSheetPane({
           <div className="relative">
             {renderBlockControls(block, 'left', clearStemControl)}
             <div
-              className={`print-break-inside-avoid ${
+              className={
                 block.bordered
-                  ? 'my-1.5 rounded-md border border-[#D1D5DB] bg-white px-3.5 py-2.5'
+                  ? 'print-break-inside-avoid my-1.5 rounded-md border border-[#D1D5DB] bg-white px-3.5 py-2.5'
                   : 'print-question pt-0.5 pb-1'
-              }${printOptions?.breakAfterAvoid ? ' print-break-after-avoid' : ''}`}
+              }
             >
-          <div
-            className={`print-question-row flex items-start gap-2.5${
-              showStemRow && hasChildren ? ' print-break-after-avoid' : ''
-            }`}
-          >
+          <div className="print-question-row flex items-start gap-2.5">
             {(block.question_number || showStemRow) && (
               <div className="print-question-num shrink-0 min-w-[2.25rem] whitespace-nowrap pt-[1px]">
                 <InlineEditable
@@ -1790,11 +1786,11 @@ export function DigitalSheetPane({
                     return (
                       <div
                         key={entry.question.id}
-                        className="print-question-group print-break-inside-avoid space-y-3.5"
+                        className="print-question-group space-y-3.5"
                       >
-                        {renderBlock(entry.question, { breakAfterAvoid: true })}
+                        {renderBlock(entry.question)}
                         {entry.diagrams.map((diagram) =>
-                          renderBlock(diagram, { breakBeforeAvoid: true, isAttached: true })
+                          renderBlock(diagram, { isAttached: true })
                         )}
                       </div>
                     );
@@ -1808,21 +1804,19 @@ export function DigitalSheetPane({
                   return (
                     <div
                       key={entry.question.id}
-                      className="print-question-group print-break-inside-avoid space-y-3.5"
+                      className="print-question-group space-y-3.5"
                     >
                       <div className="print-question-beside flex flex-col md:flex-row print:flex-row items-start gap-4 md:gap-5 print:gap-4">
                         {sidePos === 'left' ? (
                           <>
                             <div className="w-full md:w-[38%] md:max-w-[270px] print:w-[36%] shrink-0">
                               {renderBlock(sideDiagram, {
-                                breakBeforeAvoid: true,
                                 isAttached: true,
                                 isSideBySide: true,
                               })}
                             </div>
                             <div className="w-full md:w-auto md:flex-1 print:w-auto print:flex-1 min-w-0">
                               {renderBlock(entry.question, {
-                                breakAfterAvoid: true,
                                 isNarrowOptions: true,
                               })}
                             </div>
@@ -1831,13 +1825,11 @@ export function DigitalSheetPane({
                           <>
                             <div className="w-full md:w-auto md:flex-1 print:w-auto print:flex-1 min-w-0">
                               {renderBlock(entry.question, {
-                                breakAfterAvoid: true,
                                 isNarrowOptions: true,
                               })}
                             </div>
                             <div className="w-full md:w-[38%] md:max-w-[270px] print:w-[36%] shrink-0">
                               {renderBlock(sideDiagram, {
-                                breakBeforeAvoid: true,
                                 isAttached: true,
                                 isSideBySide: true,
                               })}
@@ -1846,7 +1838,7 @@ export function DigitalSheetPane({
                         )}
                       </div>
                       {remainingDiagrams.map((diagram) =>
-                        renderBlock(diagram, { breakBeforeAvoid: true, isAttached: true })
+                        renderBlock(diagram, { isAttached: true })
                       )}
                     </div>
                   );
